@@ -1,11 +1,11 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, ListChecks, CalendarRange, Users, BarChart3, Settings, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Activity, Calendar, CalendarRange, Users, BarChart3, Settings, ChevronLeft, ChevronRight, Car } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 const navItems = [
-  { label: 'Overview', icon: LayoutDashboard, path: '/' },
-  { label: 'Tasks', icon: ListChecks, path: '/tasks' },
+  { label: 'Overview', icon: Activity, path: '/' },
+  { label: 'Events', icon: Calendar, path: '/tasks' },
   { label: 'Schedule', icon: CalendarRange, path: '/schedule' },
   { label: 'Team', icon: Users, path: '/team' },
   { label: 'Reports', icon: BarChart3, path: '/reports' },
@@ -29,18 +29,18 @@ const Sidebar = ({ collapsed, onToggle }) => {
             transition={{ delay: 0.1 }}
             className="flex items-center gap-2"
           >
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-lg">H</span>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+              <Car className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h1 className="text-base font-semibold tracking-tight">Helm HR Ops</h1>
-              <p className="text-xs text-muted-foreground">Direct. Assign. Adapt.</p>
+              <h1 className="text-base font-semibold tracking-tight">Parking PLMS</h1>
+              <p className="text-xs text-muted-foreground">Campus Security System</p>
             </div>
           </motion.div>
         )}
         {collapsed && (
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center mx-auto">
-            <span className="text-primary-foreground font-bold text-lg">H</span>
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center mx-auto">
+            <Car className="w-5 h-5 text-white" />
           </div>
         )}
       </div>
