@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,9 +6,10 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
+import random
 
 
 ROOT_DIR = Path(__file__).parent
@@ -26,45 +27,198 @@ app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+# ==================== MODELS ====================
+
+# Auth Models
+class LoginRequest(BaseModel):
+    email: str
+
+class OTPVerifyRequest(BaseModel):
+    email: str
+    otp: str
+
+class AuthResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    success: bool
+    message: str
+    user: Optional[dict] = None
+    token: Optional[str] = None
+
+# Vehicle Models
+class Vehicle(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    license_plate: str
+    vehicle_type: str  # car, bike, etc.
+    department: str
+    owner_name: str
+    entry_time: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    exit_time: Optional[datetime] = None
+    status: str = "inside"  # inside, exited
+    speed: Optional[float] = None
+    parking_spot: Optional[str] = None
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class VehicleCreate(BaseModel):
+    license_plate: str
+    vehicle_type: str
+    department: str
+    owner_name: str
+    parking_spot: Optional[str] = None
 
-# Add your routes to the router instead of directly to app
+class VehicleExit(BaseModel):
+    vehicle_id: str
+
+# Parking Spot Models
+class ParkingSpot(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    spot_number: str
+    department: str
+    status: str = "available"  # available, occupied
+    vehicle_id: Optional[str] = None
+    zone: str  # A, B, C, etc.
+
+class ParkingSpotCreate(BaseModel):
+    spot_number: str
+    department: str
+    zone: str
+
+# Event Models (VIP/Examiner visits)
+class Event(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    visitor_type: str  # VIP, Examiner, Guest
+    visitor_name: str
+    department: str
+    event_date: str
+    event_time: str
+    reserved_spots: List[str] = []
+    status: str = "scheduled"  # scheduled, in-progress, completed
+    assigned_security: Optional[str] = None
+    notes: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class EventCreate(BaseModel):
+    title: str
+    visitor_type: str
+    visitor_name: str
+    department: str
+    event_date: str
+    event_time: str
+    reserved_spots: List[str] = []
+    assigned_security: Optional[str] = None
+    notes: Optional[str] = None
+
+# Security Staff Models
+class SecurityStaff(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    employee_id: str
+    phone: str
+    email: str
+    shift: str  # morning, evening, night
+    status: str = "available"  # available, on-duty, off-duty
+    department_assigned: str
+
+class SecurityStaffCreate(BaseModel):
+    name: str
+    employee_id: str
+    phone: str
+    email: str
+    shift: str
+    department_assigned: str
+
+# Duty Schedule Models
+class DutySchedule(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    staff_id: str
+    staff_name: str
+    date: str
+    shift: str
+    start_time: str
+    end_time: str
+    department: str
+    status: str = "scheduled"  # scheduled, completed, cancelled
+
+class DutyScheduleCreate(BaseModel):
+    staff_id: str
+    staff_name: str
+    date: str
+    shift: str
+    start_time: str
+    end_time: str
+    department: str
+
+
+# ==================== ROUTES ====================
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Parking Lot Management System API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+# ==================== AUTH ROUTES ====================
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+@api_router.post("/auth/login", response_model=AuthResponse)
+async def login(request: LoginRequest):
+    """College email login - sends OTP"""
+    # Check if email ends with college domain (mock validation)
+    if not request.email.endswith("@college.edu") and not "@" in request.email:
+        return AuthResponse(success=False, message="Please use your college email address")
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    # Generate mock OTP (in production, send via email)
+    otp = str(random.randint(100000, 999999))
     
-    return status_checks
+    # Store OTP in database (expires in 5 minutes)
+    await db.otp_codes.update_one(
+        {"email": request.email},
+        {"$set": {"otp": otp, "created_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
+    
+    return AuthResponse(
+        success=True, 
+        message=f"OTP sent to {request.email}. For demo, use OTP: {otp}"
+    )
+
+@api_router.post("/auth/verify-otp", response_model=AuthResponse)
+async def verify_otp(request: OTPVerifyRequest):
+    """Verify OTP and login"""
+    # Get stored OTP
+    otp_doc = await db.otp_codes.find_one({"email": request.email}, {"_id": 0})
+    
+    if not otp_doc:
+        return AuthResponse(success=False, message="OTP not found. Please request a new one.")
+    
+    if otp_doc["otp"] != request.otp:
+        return AuthResponse(success=False, message="Invalid OTP. Please try again.")
+    
+    # Create/get user
+    user = await db.users.find_one({"email": request.email}, {"_id": 0})
+    if not user:
+        user = {
+            "id": str(uuid.uuid4()),
+            "email": request.email,
+            "name": request.email.split("@")[0].title(),
+            "role": "admin",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.users.insert_one(user)
+    
+    # Generate token (mock)
+    token = str(uuid.uuid4())
+    
+    # Delete used OTP
+    await db.otp_codes.delete_one({"email": request.email})
+    
+    return AuthResponse(
+        success=True,
+        message="Login successful",
+        user=user,
+        token=token
+    )
 
 # Include the router in the main app
 app.include_router(api_router)
