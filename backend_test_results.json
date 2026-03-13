@@ -1,0 +1,164 @@
+{
+  "summary": {
+    "passed": 20,
+    "failed": 1,
+    "total": 21
+  },
+  "results": [
+    {
+      "test": "Root Endpoint",
+      "success": true,
+      "message": "API root accessible",
+      "timestamp": "2026-03-13T10:48:58.900737",
+      "details": null
+    },
+    {
+      "test": "Auth Login",
+      "success": true,
+      "message": "OTP sent successfully",
+      "timestamp": "2026-03-13T10:48:59.479246",
+      "details": null
+    },
+    {
+      "test": "Auth OTP Verify",
+      "success": false,
+      "message": "HTTP 500",
+      "timestamp": "2026-03-13T10:49:00.043135",
+      "details": "Internal Server Error"
+    },
+    {
+      "test": "Vehicle Entry",
+      "success": true,
+      "message": "Vehicle entry created successfully",
+      "timestamp": "2026-03-13T10:49:00.596805",
+      "details": null
+    },
+    {
+      "test": "Get Vehicles",
+      "success": true,
+      "message": "Retrieved 36 vehicles",
+      "timestamp": "2026-03-13T10:49:01.147341",
+      "details": null
+    },
+    {
+      "test": "Get Vehicles (Filtered)",
+      "success": true,
+      "message": "Retrieved 21 vehicles inside",
+      "timestamp": "2026-03-13T10:49:01.220541",
+      "details": null
+    },
+    {
+      "test": "Vehicle Stats",
+      "success": true,
+      "message": "Vehicle statistics retrieved successfully",
+      "timestamp": "2026-03-13T10:49:01.773609",
+      "details": null
+    },
+    {
+      "test": "Vehicle Exit",
+      "success": true,
+      "message": "Vehicle exit registered successfully",
+      "timestamp": "2026-03-13T10:49:02.323807",
+      "details": null
+    },
+    {
+      "test": "Create Parking Spot",
+      "success": true,
+      "message": "Parking spot created successfully",
+      "timestamp": "2026-03-13T10:49:02.877723",
+      "details": null
+    },
+    {
+      "test": "Get Parking Spots",
+      "success": true,
+      "message": "Retrieved 121 parking spots",
+      "timestamp": "2026-03-13T10:49:03.429563",
+      "details": null
+    },
+    {
+      "test": "Parking Stats",
+      "success": true,
+      "message": "Parking statistics retrieved successfully",
+      "timestamp": "2026-03-13T10:49:03.980770",
+      "details": null
+    },
+    {
+      "test": "Create Event",
+      "success": true,
+      "message": "Event created successfully",
+      "timestamp": "2026-03-13T10:49:04.528309",
+      "details": null
+    },
+    {
+      "test": "Get Events",
+      "success": true,
+      "message": "Retrieved 4 events",
+      "timestamp": "2026-03-13T10:49:05.077494",
+      "details": null
+    },
+    {
+      "test": "Update Event",
+      "success": true,
+      "message": "Event updated successfully",
+      "timestamp": "2026-03-13T10:49:05.631709",
+      "details": null
+    },
+    {
+      "test": "Create Security Staff",
+      "success": true,
+      "message": "Security staff created successfully",
+      "timestamp": "2026-03-13T10:49:06.184311",
+      "details": null
+    },
+    {
+      "test": "Get Security Staff",
+      "success": true,
+      "message": "Retrieved 7 security staff",
+      "timestamp": "2026-03-13T10:49:06.734430",
+      "details": null
+    },
+    {
+      "test": "Update Security Staff",
+      "success": true,
+      "message": "Staff status updated successfully",
+      "timestamp": "2026-03-13T10:49:07.303511",
+      "details": null
+    },
+    {
+      "test": "Create Duty Schedule",
+      "success": true,
+      "message": "Duty schedule created successfully",
+      "timestamp": "2026-03-13T10:49:07.856038",
+      "details": null
+    },
+    {
+      "test": "Get Duty Schedules",
+      "success": true,
+      "message": "Retrieved 43 duty schedules",
+      "timestamp": "2026-03-13T10:49:08.405667",
+      "details": null
+    },
+    {
+      "test": "Daily Report",
+      "success": true,
+      "message": "Daily report retrieved successfully",
+      "timestamp": "2026-03-13T10:49:08.959672",
+      "details": null
+    },
+    {
+      "test": "Department Report",
+      "success": true,
+      "message": "Department report retrieved successfully",
+      "timestamp": "2026-03-13T10:49:09.530934",
+      "details": null
+    },
+    {
+      "test": "Delete Event",
+      "success": true,
+      "message": "Event deleted successfully",
+      "timestamp": "2026-03-13T10:49:10.085267",
+      "details": null
+    }
+  ],
+  "timestamp": "2026-03-13T10:49:10.585536"
+}
