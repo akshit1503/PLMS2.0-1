@@ -104,6 +104,8 @@ class Event(BaseModel):
     status: str = "scheduled"  # scheduled, in-progress, completed
     assigned_security: Optional[str] = None
     notes: Optional[str] = None
+    vehicle_number: Optional[str] = None
+    contact_number: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class EventCreate(BaseModel):
@@ -116,6 +118,8 @@ class EventCreate(BaseModel):
     reserved_spots: List[str] = []
     assigned_security: Optional[str] = None
     notes: Optional[str] = None
+    vehicle_number: Optional[str] = None
+    contact_number: Optional[str] = None
 
 # Security Staff Models
 class SecurityStaff(BaseModel):
