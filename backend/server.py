@@ -205,7 +205,10 @@ async def verify_otp(request: OTPVerifyRequest):
             "role": "admin",
             "created_at": datetime.now(timezone.utc).isoformat()
         }
-        await db.users.insert_one(user)
+        # Insert user but get clean copy without ObjectId
+        await db.users.insert_one(user.copy())
+        # Remove any potential ObjectId fields for response
+        user = {k: v for k, v in user.items() if k != "_id"}
     
     # Generate token (mock)
     token = str(uuid.uuid4())
