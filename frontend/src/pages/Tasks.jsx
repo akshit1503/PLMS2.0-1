@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Filter, Search, X, Edit, Trash2 } from 'lucide-react';
+import { Plus, Filter, Search, X, Calendar, User, MapPin, Shield } from 'lucide-react';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -15,7 +14,6 @@ import {
   TableRow,
 } from '../components/ui/table';
 import { Badge } from '../components/ui/badge';
-import { Avatar, AvatarFallback } from '../components/ui/avatar';
 import {
   Dialog,
   DialogContent,
@@ -31,196 +29,158 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../components/ui/select';
-import { Checkbox } from '../components/ui/checkbox';
 
-const initialTasks = [
-  {
-    id: 1,
-    title: 'Prepare payroll variance report',
-    status: 'Open',
-    priority: 'High',
-    department: 'Finance',
-    assignees: ['AD', 'MB'],
-    dueDate: 'Jan 16',
-  },
-  {
-    id: 2,
-    title: 'Client onboarding session',
-    status: 'Open',
-    priority: 'Medium',
-    department: 'Sales',
-    assignees: ['AC'],
-    dueDate: 'Jan 14',
-  },
-  {
-    id: 3,
-    title: 'System migration phase 2',
-    status: 'In Progress',
-    priority: 'High',
-    department: 'IT',
-    assignees: ['JK', 'LM', 'PQ'],
-    dueDate: 'Jan 17',
-  },
-  {
-    id: 4,
-    title: 'Employee satisfaction survey',
-    status: 'In Progress',
-    priority: 'Low',
-    department: 'HR',
-    assignees: ['SM'],
-    dueDate: 'Jan 20',
-  },
-  {
-    id: 5,
-    title: 'Q4 budget review meeting',
-    status: 'Blocked',
-    priority: 'High',
-    department: 'Finance',
-    assignees: ['JD'],
-    dueDate: 'Jan 15',
-  },
-  {
-    id: 6,
-    title: 'Update HR policy documentation',
-    status: 'Open',
-    priority: 'Low',
-    department: 'HR',
-    assignees: [],
-    dueDate: 'Jan 22',
-  },
-];
-
-// Available team members with departments
-const availableTeamMembers = [
-  { id: 'AD', name: 'Alex Davis', initials: 'AD', department: 'Finance' },
-  { id: 'MB', name: 'Maria Brown', initials: 'MB', department: 'Finance' },
-  { id: 'AC', name: 'Avery Chen', initials: 'AC', department: 'Sales' },
-  { id: 'JK', name: 'John Kim', initials: 'JK', department: 'IT' },
-  { id: 'LM', name: 'Lisa Martinez', initials: 'LM', department: 'IT' },
-  { id: 'PQ', name: 'Paul Quinn', initials: 'PQ', department: 'IT' },
-  { id: 'SM', name: 'Sarah Mitchell', initials: 'SM', department: 'HR' },
-  { id: 'JD', name: 'John Doe', initials: 'JD', department: 'Finance' },
-];
-
-// Available departments
-const departments = ['Finance', 'IT', 'HR', 'Sales', 'Operations', 'Marketing'];
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
 const Tasks = () => {
-  const location = window.location;
-  const navigate = useNavigate();
-  
-  // Check if there's a filter param from navigation
-  const urlParams = new URLSearchParams(location.search);
-  const initialFilter = urlParams.get('filter') || 'all';
-  
-  const [tasks, setTasks] = useState(() => {
-    const saved = localStorage.getItem('allTasks');
-    return saved ? JSON.parse(saved) : initialTasks;
-  });
-
+  const [events, setEvents] = useState([]);
+  const [securityStaff, setSecurityStaff] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterStatus, setFilterStatus] = useState(initialFilter);
+  const [filterStatus, setFilterStatus] = useState('all');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [selectedTask, setSelectedTask] = useState(null);
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
-  const [newTask, setNewTask] = useState({
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [loading, setLoading] = useState(true);
+  
+  const [newEvent, setNewEvent] = useState({
     title: '',
-    status: 'Open',
-    priority: 'Medium',
+    visitor_type: 'VIP',
+    visitor_name: '',
     department: '',
-    assignees: [],
-    dueDate: '',
+    event_date: '',
+    event_time: '',
+    reserved_spots: '',
+    assigned_security: '',
+    notes: ''
   });
 
   useEffect(() => {
-    localStorage.setItem('allTasks', JSON.stringify(tasks));
-  }, [tasks]);
+    fetchEvents();
+    fetchSecurityStaff();
+  }, []);
 
-  const handleCreateTask = () => {
-    if (newTask.title.trim()) {
-      const task = {
-        id: tasks.length + 1,
-        title: newTask.title,
-        status: newTask.status,
-        priority: newTask.priority,
-        department: newTask.department || 'General',
-        assignees: newTask.assignees,
-        dueDate: newTask.dueDate || 'TBD',
+  const fetchEvents = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/events`);
+      const data = await response.json();
+      setEvents(data);
+      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching events:', error);
+      setLoading(false);
+    }
+  };
+
+  const fetchSecurityStaff = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/security-staff`);
+      const data = await response.json();
+      setSecurityStaff(data);
+    } catch (error) {
+      console.error('Error fetching security staff:', error);
+    }
+  };
+
+  const handleCreateEvent = async () => {
+    if (!newEvent.title.trim() || !newEvent.visitor_name.trim()) {
+      alert('Please fill in required fields');
+      return;
+    }
+
+    try {
+      const eventData = {
+        ...newEvent,
+        reserved_spots: newEvent.reserved_spots ? newEvent.reserved_spots.split(',').map(s => s.trim()) : []
       };
-      setTasks([...tasks, task]);
-      setIsCreateDialogOpen(false);
-      // Reset form
-      setNewTask({
-        title: '',
-        status: 'Open',
-        priority: 'Medium',
-        department: '',
-        assignees: [],
-        dueDate: '',
+
+      const response = await fetch(`${BACKEND_URL}/api/events`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(eventData)
       });
+
+      if (response.ok) {
+        await fetchEvents();
+        setIsCreateDialogOpen(false);
+        setNewEvent({
+          title: '',
+          visitor_type: 'VIP',
+          visitor_name: '',
+          department: '',
+          event_date: '',
+          event_time: '',
+          reserved_spots: '',
+          assigned_security: '',
+          notes: ''
+        });
+      }
+    } catch (error) {
+      console.error('Error creating event:', error);
     }
   };
 
-  const handleAssigneeToggle = (memberInitials) => {
-    setNewTask(prev => {
-      const isAssigned = prev.assignees.includes(memberInitials);
-      return {
-        ...prev,
-        assignees: isAssigned
-          ? prev.assignees.filter(a => a !== memberInitials)
-          : [...prev.assignees, memberInitials]
-      };
-    });
-  };
+  const handleStatusChange = async (eventId, newStatus) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/events/${eventId}?status=${newStatus}`, {
+        method: 'PUT'
+      });
 
-  // Filter team members by selected department
-  const filteredTeamMembers = newTask.department 
-    ? availableTeamMembers.filter(member => member.department === newTask.department)
-    : availableTeamMembers;
-
-  const handleTaskClick = (task) => {
-    setSelectedTask(task);
-    setIsDetailDialogOpen(true);
-  };
-
-  const handleStatusChange = (taskId, newStatus) => {
-    setTasks(prevTasks =>
-      prevTasks.map(task =>
-        task.id === taskId ? { ...task, status: newStatus } : task
-      )
-    );
-    if (selectedTask && selectedTask.id === taskId) {
-      setSelectedTask({ ...selectedTask, status: newStatus });
+      if (response.ok) {
+        await fetchEvents();
+        if (selectedEvent && selectedEvent.id === eventId) {
+          setSelectedEvent({ ...selectedEvent, status: newStatus });
+        }
+      }
+    } catch (error) {
+      console.error('Error updating event status:', error);
     }
   };
 
-  const filteredTasks = tasks.filter(task => {
-    const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          task.department.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesFilter = filterStatus === 'all' || task.status === filterStatus;
+  const handleDeleteEvent = async (eventId) => {
+    if (!window.confirm('Are you sure you want to delete this event?')) return;
+
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/events/${eventId}`, {
+        method: 'DELETE'
+      });
+
+      if (response.ok) {
+        await fetchEvents();
+        setIsDetailDialogOpen(false);
+      }
+    } catch (error) {
+      console.error('Error deleting event:', error);
+    }
+  };
+
+  const filteredEvents = events.filter(event => {
+    const matchesSearch = 
+      event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      event.visitor_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      event.department.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesFilter = filterStatus === 'all' || event.status === filterStatus;
     return matchesSearch && matchesFilter;
   });
 
   const statusColors = {
-    'Open': 'bg-muted text-foreground',
-    'In Progress': 'bg-[hsl(var(--status-info)/.1)] text-[hsl(var(--status-info))] border border-[hsl(var(--status-info)/.2)]',
-    'Blocked': 'bg-[hsl(var(--status-warning)/.1)] text-[hsl(var(--status-warning))] border border-[hsl(var(--status-warning)/.2)]',
-    'Completed': 'bg-[hsl(var(--status-success)/.1)] text-[hsl(var(--status-success))] border border-[hsl(var(--status-success)/.2)]',
+    'scheduled': 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
+    'in-progress': 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
+    'completed': 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
   };
 
-  const statusDotColors = {
-    'Open': 'bg-muted-foreground',
-    'In Progress': 'bg-status-info',
-    'Blocked': 'bg-status-warning',
-    'Completed': 'bg-status-success',
+  const visitorTypeColors = {
+    'VIP': 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
+    'Examiner': 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
+    'Guest': 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400',
   };
 
-  const priorityColors = {
-    'Low': 'bg-muted text-foreground',
-    'Medium': 'bg-[hsl(var(--status-info)/.1)] text-[hsl(var(--status-info))] border border-[hsl(var(--status-info)/.2)]',
-    'High': 'bg-[hsl(var(--status-danger)/.1)] text-[hsl(var(--status-danger))] border border-[hsl(var(--status-danger)/.2)]',
-  };
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full" data-testid="loading">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <motion.div
@@ -231,22 +191,22 @@ const Tasks = () => {
       data-testid="tasks-page"
     >
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Tasks</h1>
-        <p className="text-muted-foreground mt-1">Manage and distribute work assignments</p>
+        <h1 className="text-3xl font-semibold tracking-tight">VIP & Examiner Events</h1>
+        <p className="text-muted-foreground mt-1">Schedule and manage special visitor parking</p>
       </div>
 
       <Card className="p-6 shadow-sm">
-        <div className="flex items-center justify-between gap-4 mb-6">
+        <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
           <div className="flex items-center gap-3 flex-1">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 type="text"
-                placeholder="Search tasks..."
+                placeholder="Search events..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9"
-                data-testid="task-search-input"
+                data-testid="event-search-input"
               />
             </div>
             <Select value={filterStatus} onValueChange={setFilterStatus}>
@@ -255,389 +215,318 @@ const Tasks = () => {
                 <SelectValue placeholder="Filter" />
               </SelectTrigger>
               <SelectContent className="bg-background">
-                <SelectItem value="all">All Tasks</SelectItem>
-                <SelectItem value="Open">Open</SelectItem>
-                <SelectItem value="In Progress">In Progress</SelectItem>
-                <SelectItem value="Blocked">Blocked</SelectItem>
-                <SelectItem value="Completed">Completed</SelectItem>
+                <SelectItem value="all">All Events</SelectItem>
+                <SelectItem value="scheduled">Scheduled</SelectItem>
+                <SelectItem value="in-progress">In Progress</SelectItem>
+                <SelectItem value="completed">Completed</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={() => setIsCreateDialogOpen(true)} data-testid="create-task-button">
+          <Button onClick={() => setIsCreateDialogOpen(true)} data-testid="create-event-button">
             <Plus className="w-4 h-4 mr-2" />
-            Create Task
+            Schedule Event
           </Button>
         </div>
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[40%]">Task</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Priority</TableHead>
-              <TableHead>Department</TableHead>
-              <TableHead>Assignees</TableHead>
-              <TableHead>Due Date</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredTasks.map((task, idx) => (
-              <motion.tr
-                key={task.id}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.04, duration: 0.22 }}
-                className="border-t border-border hover:bg-accent/50 transition-colors cursor-pointer"
-                data-testid={`task-row-${task.id}`}
-              >
-                <TableCell className="font-medium" onClick={() => handleTaskClick(task)}>{task.title}</TableCell>
-                <TableCell onClick={(e) => e.stopPropagation()}>
-                  <Select value={task.status} onValueChange={(value) => handleStatusChange(task.id, value)}>
-                    <SelectTrigger className="w-[150px] h-7 bg-background border-0 focus:ring-0" data-testid={`status-dropdown-${task.id}`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-background">
-                      <SelectItem value="Open">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-muted-foreground" />
-                          Open
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="In Progress">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-status-info" />
-                          In Progress
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="Blocked">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-status-warning" />
-                          Blocked
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="Completed">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-status-success" />
-                          Completed
-                        </div>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell onClick={() => handleTaskClick(task)}>
-                  <div className={`inline-flex items-center rounded-md border border-transparent px-2.5 py-0.5 text-xs font-semibold ${priorityColors[task.priority]}`}>
-                    {task.priority}
-                  </div>
-                </TableCell>
-                <TableCell className="text-muted-foreground" onClick={() => handleTaskClick(task)}>{task.department}</TableCell>
-                <TableCell onClick={() => handleTaskClick(task)}>
-                  {task.assignees.length > 0 ? (
-                    <div className="flex -space-x-1">
-                      {task.assignees.slice(0, 3).map((assignee, i) => (
-                        <Avatar key={i} className="w-6 h-6 border-2 border-card">
-                          <AvatarFallback className="text-xs bg-primary text-primary-foreground">
-                            {assignee}
-                          </AvatarFallback>
-                        </Avatar>
-                      ))}
-                      {task.assignees.length > 3 && (
-                        <div className="w-6 h-6 rounded-full border-2 border-card bg-muted flex items-center justify-center text-xs">
-                          +{task.assignees.length - 3}
-                        </div>
-                      )}
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[30%]">Event</TableHead>
+                <TableHead>Visitor</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Date & Time</TableHead>
+                <TableHead>Department</TableHead>
+                <TableHead>Security</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredEvents.map((event, idx) => (
+                <motion.tr
+                  key={event.id}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.04, duration: 0.22 }}
+                  className="border-t border-border hover:bg-accent/50 transition-colors cursor-pointer"
+                  onClick={() => {
+                    setSelectedEvent(event);
+                    setIsDetailDialogOpen(true);
+                  }}
+                  data-testid={`event-row-${event.id}`}
+                >
+                  <TableCell className="font-medium">{event.title}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <User className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm">{event.visitor_name}</span>
                     </div>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">Unassigned</span>
-                  )}
-                </TableCell>
-                <TableCell className="text-muted-foreground" onClick={() => handleTaskClick(task)}>{task.dueDate}</TableCell>
-              </motion.tr>
-            ))}
-          </TableBody>
-        </Table>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary" className={`text-xs ${visitorTypeColors[event.visitor_type]}`}>
+                      {event.visitor_type}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2 text-sm">
+                      <Calendar className="w-4 h-4 text-muted-foreground" />
+                      <span>{event.event_date} {event.event_time}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{event.department}</TableCell>
+                  <TableCell>
+                    {event.assigned_security ? (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Shield className="w-4 h-4 text-muted-foreground" />
+                        <span>{event.assigned_security}</span>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Not assigned</span>
+                    )}
+                  </TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
+                    <Select value={event.status} onValueChange={(value) => handleStatusChange(event.id, value)}>
+                      <SelectTrigger className="w-[130px] h-7 bg-background border-0 focus:ring-0" data-testid={`status-dropdown-${event.id}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-background">
+                        <SelectItem value="scheduled">Scheduled</SelectItem>
+                        <SelectItem value="in-progress">In Progress</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
+                </motion.tr>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
 
-        {filteredTasks.length === 0 && (
+        {filteredEvents.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-muted-foreground">No tasks found</p>
+            <p className="text-muted-foreground">No events found</p>
           </div>
         )}
       </Card>
 
-      {/* Create Task Dialog */}
+      {/* Create Event Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="create-task-dialog">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="create-event-dialog">
           <DialogHeader>
-            <DialogTitle>Create New Task</DialogTitle>
+            <DialogTitle>Schedule New Event</DialogTitle>
             <DialogDescription>
-              Fill in the details to create a new task
+              Create a new VIP/Examiner visit with reserved parking
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
-            {/* Task Title */}
             <div>
-              <label className="text-sm font-semibold mb-2 block">Task Title *</label>
+              <label className="text-sm font-semibold mb-2 block">Event Title *</label>
               <Input
-                value={newTask.title}
-                onChange={(e) => setNewTask({ ...newTask, title: e.target.value })}
-                placeholder="Enter task title"
-                data-testid="new-task-title"
+                value={newEvent.title}
+                onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
+                placeholder="e.g., Vice Chancellor Visit"
+                data-testid="new-event-title"
               />
             </div>
 
-            {/* Priority & Status */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block">Priority</label>
-                <Select value={newTask.priority} onValueChange={(value) => setNewTask({ ...newTask, priority: value })}>
-                  <SelectTrigger className="bg-background" data-testid="new-task-priority">
+                <label className="text-sm font-semibold mb-2 block">Visitor Type</label>
+                <Select value={newEvent.visitor_type} onValueChange={(value) => setNewEvent({ ...newEvent, visitor_type: value })}>
+                  <SelectTrigger className="bg-background" data-testid="new-event-type">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-background">
-                    <SelectItem value="Low">Low</SelectItem>
-                    <SelectItem value="Medium">Medium</SelectItem>
-                    <SelectItem value="High">High</SelectItem>
+                    <SelectItem value="VIP">VIP</SelectItem>
+                    <SelectItem value="Examiner">Examiner</SelectItem>
+                    <SelectItem value="Guest">Guest</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block">Status</label>
-                <Select value={newTask.status} onValueChange={(value) => setNewTask({ ...newTask, status: value })}>
-                  <SelectTrigger className="bg-background" data-testid="new-task-status">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-background">
-                    <SelectItem value="Open">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-muted-foreground" />
-                        Open
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="In Progress">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-status-info" />
-                        In Progress
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="Blocked">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-status-warning" />
-                        Blocked
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="Completed">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-status-success" />
-                        Completed
-                      </div>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Department & Due Date */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-semibold mb-2 block">Department</label>
-                <Select 
-                  value={newTask.department} 
-                  onValueChange={(value) => setNewTask({ ...newTask, department: value, assignees: [] })}
-                >
-                  <SelectTrigger className="bg-background" data-testid="new-task-department">
-                    <SelectValue placeholder="Select department" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-background">
-                    {departments.map(dept => (
-                      <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="text-sm font-semibold mb-2 block">Due Date</label>
+                <label className="text-sm font-semibold mb-2 block">Visitor Name *</label>
                 <Input
-                  type="date"
-                  value={newTask.dueDate}
-                  onChange={(e) => setNewTask({ ...newTask, dueDate: e.target.value })}
-                  data-testid="new-task-duedate"
+                  value={newEvent.visitor_name}
+                  onChange={(e) => setNewEvent({ ...newEvent, visitor_name: e.target.value })}
+                  placeholder="e.g., Dr. Rajesh Gupta"
+                  data-testid="new-event-visitor"
                 />
               </div>
             </div>
 
-            {/* Assign Team Members */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-semibold mb-2 block">Event Date</label>
+                <Input
+                  type="date"
+                  value={newEvent.event_date}
+                  onChange={(e) => setNewEvent({ ...newEvent, event_date: e.target.value })}
+                  data-testid="new-event-date"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-semibold mb-2 block">Event Time</label>
+                <Input
+                  type="time"
+                  value={newEvent.event_time}
+                  onChange={(e) => setNewEvent({ ...newEvent, event_time: e.target.value })}
+                  data-testid="new-event-time"
+                />
+              </div>
+            </div>
+
             <div>
-              <label className="text-sm font-semibold mb-2 block">
-                Assign Team Members
-                {newTask.department && (
-                  <span className="text-xs text-muted-foreground font-normal ml-2">
-                    (Showing {newTask.department} team)
-                  </span>
-                )}
-              </label>
-              {!newTask.department ? (
-                <div className="border border-border rounded-md p-6 bg-accent/20 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    Please select a department first to see available team members
-                  </p>
-                </div>
-              ) : (
-                <div className="border border-border rounded-md p-3 bg-background space-y-2 max-h-48 overflow-y-auto">
-                  {filteredTeamMembers.length > 0 ? (
-                    filteredTeamMembers.map((member) => (
-                      <div
-                        key={member.id}
-                        className="flex items-center gap-3 p-2 rounded-md hover:bg-accent/50 transition-colors"
-                      >
-                        <Checkbox
-                          checked={newTask.assignees.includes(member.initials)}
-                          onCheckedChange={() => handleAssigneeToggle(member.initials)}
-                          data-testid={`new-task-assign-${member.id}`}
-                        />
-                        <Avatar className="w-8 h-8">
-                          <AvatarFallback className="text-xs bg-primary text-primary-foreground">
-                            {member.initials}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="text-sm">{member.name}</span>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center py-4">
-                      <p className="text-sm text-muted-foreground">
-                        No team members available in {newTask.department}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
+              <label className="text-sm font-semibold mb-2 block">Department</label>
+              <Select value={newEvent.department} onValueChange={(value) => setNewEvent({ ...newEvent, department: value })}>
+                <SelectTrigger className="bg-background" data-testid="new-event-department">
+                  <SelectValue placeholder="Select department" />
+                </SelectTrigger>
+                <SelectContent className="bg-background">
+                  <SelectItem value="Administration">Administration</SelectItem>
+                  <SelectItem value="CSE">CSE</SelectItem>
+                  <SelectItem value="ECE">ECE</SelectItem>
+                  <SelectItem value="ME">ME</SelectItem>
+                  <SelectItem value="Civil">Civil</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold mb-2 block">Reserved Parking Spots</label>
+              <Input
+                value={newEvent.reserved_spots}
+                onChange={(e) => setNewEvent({ ...newEvent, reserved_spots: e.target.value })}
+                placeholder="e.g., A-Faculty-1, A-Faculty-2 (comma-separated)"
+                data-testid="new-event-spots"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold mb-2 block">Assign Security</label>
+              <Select value={newEvent.assigned_security} onValueChange={(value) => setNewEvent({ ...newEvent, assigned_security: value })}>
+                <SelectTrigger className="bg-background" data-testid="new-event-security">
+                  <SelectValue placeholder="Select security staff" />
+                </SelectTrigger>
+                <SelectContent className="bg-background">
+                  {securityStaff.map(staff => (
+                    <SelectItem key={staff.id} value={staff.name}>{staff.name} - {staff.shift}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold mb-2 block">Notes</label>
+              <Textarea
+                value={newEvent.notes}
+                onChange={(e) => setNewEvent({ ...newEvent, notes: e.target.value })}
+                placeholder="Additional notes or instructions"
+                rows={3}
+                data-testid="new-event-notes"
+              />
             </div>
           </div>
 
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setIsCreateDialogOpen(false)}
-              data-testid="cancel-create-task"
-            >
+            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} data-testid="cancel-create-event">
               <X className="w-4 h-4 mr-2" />
               Cancel
             </Button>
-            <Button
-              onClick={handleCreateTask}
-              disabled={!newTask.title.trim()}
-              data-testid="confirm-create-task"
-            >
+            <Button onClick={handleCreateEvent} data-testid="confirm-create-event">
               <Plus className="w-4 h-4 mr-2" />
-              Create Task
+              Schedule Event
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Task Detail Dialog */}
+      {/* Event Detail Dialog */}
       <Dialog open={isDetailDialogOpen} onOpenChange={setIsDetailDialogOpen}>
-        <DialogContent className="max-w-2xl" data-testid="task-detail-dialog">
-          {selectedTask && (
+        <DialogContent className="max-w-2xl" data-testid="event-detail-dialog">
+          {selectedEvent && (
             <>
               <DialogHeader>
-                <DialogTitle>{selectedTask.title}</DialogTitle>
-                <DialogDescription>
-                  Task details and information
-                </DialogDescription>
+                <DialogTitle>{selectedEvent.title}</DialogTitle>
+                <DialogDescription>Event details and information</DialogDescription>
               </DialogHeader>
 
               <div className="space-y-4 py-4">
-                {/* Status and Priority */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-semibold mb-2 block">Status</label>
-                    <Select value={selectedTask.status} onValueChange={(value) => handleStatusChange(selectedTask.id, value)}>
-                      <SelectTrigger className="bg-background" data-testid="detail-status">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background">
-                        <SelectItem value="Open">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-muted-foreground" />
-                            Open
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="In Progress">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-status-info" />
-                            In Progress
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="Blocked">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-status-warning" />
-                            Blocked
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="Completed">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-status-success" />
-                            Completed
-                          </div>
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <label className="text-sm font-semibold mb-1 block">Visitor Type</label>
+                    <Badge variant="secondary" className={`${visitorTypeColors[selectedEvent.visitor_type]}`}>
+                      {selectedEvent.visitor_type}
+                    </Badge>
                   </div>
                   <div>
-                    <label className="text-sm font-semibold mb-2 block">Priority</label>
-                    <div className={`inline-flex items-center rounded-md border border-transparent px-2.5 py-1.5 text-sm font-semibold ${priorityColors[selectedTask.priority]}`}>
-                      {selectedTask.priority}
-                    </div>
+                    <label className="text-sm font-semibold mb-1 block">Status</label>
+                    <Badge variant="secondary" className={`${statusColors[selectedEvent.status]}`}>
+                      {selectedEvent.status}
+                    </Badge>
                   </div>
                 </div>
 
-                {/* Department */}
                 <div>
-                  <label className="text-sm font-semibold mb-2 block">Department</label>
-                  <p className="text-sm text-muted-foreground">{selectedTask.department}</p>
+                  <label className="text-sm font-semibold mb-1 block">Visitor Name</label>
+                  <p className="text-sm text-muted-foreground">{selectedEvent.visitor_name}</p>
                 </div>
 
-                {/* Due Date */}
-                <div>
-                  <label className="text-sm font-semibold mb-2 block">Due Date</label>
-                  <p className="text-sm text-muted-foreground">{selectedTask.dueDate}</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-semibold mb-1 block">Date</label>
+                    <p className="text-sm text-muted-foreground">{selectedEvent.event_date}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-semibold mb-1 block">Time</label>
+                    <p className="text-sm text-muted-foreground">{selectedEvent.event_time}</p>
+                  </div>
                 </div>
 
-                {/* Assigned Team Members */}
                 <div>
-                  <label className="text-sm font-semibold mb-2 block">Assigned Team Members</label>
-                  {selectedTask.assignees && selectedTask.assignees.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {selectedTask.assignees.map((assignee, idx) => (
-                        <div key={idx} className="flex items-center gap-2 bg-accent px-3 py-1.5 rounded-md">
-                          <Avatar className="w-6 h-6">
-                            <AvatarFallback className="text-xs bg-primary text-primary-foreground">
-                              {assignee}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="text-sm">{assignee}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground italic">No assignees</p>
-                  )}
+                  <label className="text-sm font-semibold mb-1 block">Department</label>
+                  <p className="text-sm text-muted-foreground">{selectedEvent.department}</p>
                 </div>
 
-                {/* Quick Actions */}
+                <div>
+                  <label className="text-sm font-semibold mb-1 block">Reserved Parking Spots</label>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedEvent.reserved_spots && selectedEvent.reserved_spots.length > 0 ? (
+                      selectedEvent.reserved_spots.map((spot, idx) => (
+                        <Badge key={idx} variant="outline" className="text-xs">
+                          <MapPin className="w-3 h-3 mr-1" />
+                          {spot}
+                        </Badge>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground italic">No spots reserved</p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-sm font-semibold mb-1 block">Assigned Security</label>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedEvent.assigned_security || 'Not assigned'}
+                  </p>
+                </div>
+
+                {selectedEvent.notes && (
+                  <div>
+                    <label className="text-sm font-semibold mb-1 block">Notes</label>
+                    <p className="text-sm text-muted-foreground">{selectedEvent.notes}</p>
+                  </div>
+                )}
+
                 <div className="border-t border-border pt-4 mt-4">
-                  <p className="text-xs text-muted-foreground mb-2">Quick Actions</p>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm">
-                      <Edit className="w-4 h-4 mr-2" />
-                      Edit Full Details
-                    </Button>
-                    <Button variant="outline" size="sm" className="text-status-danger hover:bg-status-danger/10">
-                      <Trash2 className="w-4 h-4 mr-2" />
-                      Delete Task
-                    </Button>
-                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
+                    onClick={() => handleDeleteEvent(selectedEvent.id)}
+                  >
+                    Delete Event
+                  </Button>
                 </div>
               </div>
 
