@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Plus, AlertTriangle, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, X, Shield, Clock } from 'lucide-react';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Input } from '../components/ui/input';
-import { Textarea } from '../components/ui/textarea';
 import {
   Dialog,
   DialogContent,
@@ -22,51 +21,118 @@ import {
   SelectValue,
 } from '../components/ui/select';
 
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+
 const weekDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const timeSlots = Array.from({ length: 12 }, (_, i) => `${i + 8}:00`);
-
-const initialSchedule = [
-  { id: 1, day: 'Monday', time: '09:00', duration: 2, title: 'Team Standup', assignee: 'All', type: 'meeting' },
-  { id: 2, day: 'Tuesday', time: '10:00', duration: 4, title: 'Client Onboarding - AC', assignee: 'Avery Chen', type: 'task' },
-  { id: 3, day: 'Wednesday', time: '14:00', duration: 3, title: 'Budget Review', assignee: 'John Doe', type: 'meeting' },
-  { id: 4, day: 'Thursday', time: '09:00', duration: 6, title: 'Payroll Prep - AD/MB', assignee: 'Multiple', type: 'task' },
-  { id: 5, day: 'Friday', time: '11:00', duration: 4, title: 'System Migration', assignee: 'John Kim', type: 'task' },
-];
-
-const conflicts = [
-  { id: 1, message: 'John Kim scheduled for 10 hours on Friday (overtime)', severity: 'warning' },
-  { id: 2, message: 'Avery Chen has conflicting meetings on Tuesday 10:00-11:00', severity: 'danger' },
-];
 
 const Schedule = () => {
-  const [schedule, setSchedule] = useState(() => {
-    const saved = localStorage.getItem('scheduleData');
-    return saved ? JSON.parse(saved) : initialSchedule;
+  const [schedules, setSchedules] = useState([]);
+  const [securityStaff, setSecurityStaff] = useState([]);
+  const [currentWeekStart, setCurrentWeekStart] = useState(() => getWeekStart(new Date()));
+  const [isAddScheduleOpen, setIsAddScheduleOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  
+  const [newSchedule, setNewSchedule] = useState({
+    staff_id: '',
+    staff_name: '',
+    date: '',
+    shift: 'morning',
+    start_time: '06:00',
+    end_time: '14:00',
+    department: ''
   });
 
-  // Get current date and calculate week start (Monday)
-  const getWeekStart = (date) => {
+  function getWeekStart(date) {
     const d = new Date(date);
     const day = d.getDay();
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Adjust when day is Sunday
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
     return new Date(d.setDate(diff));
+  }
+
+  useEffect(() => {
+    fetchSecurityStaff();
+    fetchSchedules();
+  }, [currentWeekStart]);
+
+  const fetchSecurityStaff = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/security-staff`);
+      const data = await response.json();
+      setSecurityStaff(data);
+    } catch (error) {
+      console.error('Error fetching security staff:', error);
+    }
   };
 
-  const [currentWeekStart, setCurrentWeekStart] = useState(() => getWeekStart(new Date()));
-  const [selectedDay, setSelectedDay] = useState(null);
-  const [draggedEvent, setDraggedEvent] = useState(null);
-  const [dragOverDay, setDragOverDay] = useState(null);
-  const [isAddEventOpen, setIsAddEventOpen] = useState(false);
-  const [newEvent, setNewEvent] = useState({
-    title: '',
-    day: 'Monday',
-    time: '09:00',
-    duration: 1,
-    assignee: '',
-    type: 'task'
-  });
+  const fetchSchedules = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/duty-schedules`);
+      const data = await response.json();
+      setSchedules(data);
+      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching schedules:', error);
+      setLoading(false);
+    }
+  };
 
-  // Generate week dates from current week start
+  const handleCreateSchedule = async () => {
+    if (!newSchedule.staff_id || !newSchedule.date) {
+      alert('Please fill in required fields');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/duty-schedules`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newSchedule)
+      });
+
+      if (response.ok) {
+        await fetchSchedules();
+        setIsAddScheduleOpen(false);
+        setNewSchedule({
+          staff_id: '',
+          staff_name: '',
+          date: '',
+          shift: 'morning',
+          start_time: '06:00',
+          end_time: '14:00',
+          department: ''
+        });
+      }
+    } catch (error) {
+      console.error('Error creating schedule:', error);
+    }
+  };
+
+  const handleStaffChange = (staffId) => {
+    const staff = securityStaff.find(s => s.id === staffId);
+    if (staff) {
+      setNewSchedule({
+        ...newSchedule,
+        staff_id: staffId,
+        staff_name: staff.name,
+        department: staff.department_assigned
+      });
+    }
+  };
+
+  const handleShiftChange = (shift) => {
+    const shiftTimes = {
+      morning: { start: '06:00', end: '14:00' },
+      evening: { start: '14:00', end: '22:00' },
+      night: { start: '22:00', end: '06:00' }
+    };
+    setNewSchedule({
+      ...newSchedule,
+      shift,
+      start_time: shiftTimes[shift].start,
+      end_time: shiftTimes[shift].end
+    });
+  };
+
   const getWeekDates = () => {
     const dates = [];
     const weekStart = new Date(currentWeekStart);
@@ -80,7 +146,6 @@ const Schedule = () => {
 
   const weekDates = getWeekDates();
 
-  // Format week range display
   const formatWeekRange = () => {
     const start = weekDates[0];
     const end = weekDates[6];
@@ -99,7 +164,6 @@ const Schedule = () => {
     }
   };
 
-  // Navigation handlers
   const handlePreviousWeek = () => {
     const newStart = new Date(currentWeekStart);
     newStart.setDate(newStart.getDate() - 7);
@@ -116,90 +180,24 @@ const Schedule = () => {
     setCurrentWeekStart(getWeekStart(new Date()));
   };
 
-  useEffect(() => {
-    localStorage.setItem('scheduleData', JSON.stringify(schedule));
-  }, [schedule]);
-
-  const getEventsByDay = (day) => schedule.filter(event => event.day === day);
-
-  const eventTypeColors = {
-    meeting: 'bg-[hsl(var(--primary)/.2)] text-[hsl(var(--primary))] border-l-4 border-[hsl(var(--primary))]',
-    task: 'bg-[hsl(var(--secondary)/.2)] text-[hsl(var(--secondary))] border-l-4 border-[hsl(var(--secondary))]',
-    leave: 'bg-muted text-foreground border-l-4 border-border',
+  const getSchedulesByDate = (date) => {
+    const dateStr = date.toISOString().split('T')[0];
+    return schedules.filter(schedule => schedule.date === dateStr);
   };
 
-  // Drag and drop handlers
-  const handleDragStart = (e, event) => {
-    setDraggedEvent(event);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/html', e.target.innerHTML);
-    e.target.style.opacity = '0.5';
+  const shiftColors = {
+    morning: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400 border-l-4 border-yellow-500',
+    evening: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 border-l-4 border-orange-500',
+    night: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 border-l-4 border-indigo-500',
   };
 
-  const handleDragEnd = (e) => {
-    e.target.style.opacity = '1';
-    setDraggedEvent(null);
-    setDragOverDay(null);
-  };
-
-  const handleDragOver = (e, day) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    setDragOverDay(day);
-    return false;
-  };
-
-  const handleDragEnter = (e, day) => {
-    e.preventDefault();
-    setDragOverDay(day);
-  };
-
-  const handleDragLeave = (e) => {
-    setDragOverDay(null);
-  };
-
-  const handleDrop = (e, targetDay) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (draggedEvent && draggedEvent.day !== targetDay) {
-      setSchedule(prevSchedule => 
-        prevSchedule.map(event => 
-          event.id === draggedEvent.id 
-            ? { ...event, day: targetDay }
-            : event
-        )
-      );
-    }
-
-    setDraggedEvent(null);
-    setDragOverDay(null);
-    return false;
-  };
-
-  const handleAddEvent = () => {
-    if (newEvent.title.trim()) {
-      const event = {
-        id: schedule.length + 1,
-        title: newEvent.title,
-        day: newEvent.day,
-        time: newEvent.time,
-        duration: parseInt(newEvent.duration),
-        assignee: newEvent.assignee || 'Unassigned',
-        type: newEvent.type
-      };
-      setSchedule([...schedule, event]);
-      setIsAddEventOpen(false);
-      setNewEvent({
-        title: '',
-        day: 'Monday',
-        time: '09:00',
-        duration: 1,
-        assignee: '',
-        type: 'task'
-      });
-    }
-  };
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full" data-testid="loading">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <motion.div
@@ -210,48 +208,27 @@ const Schedule = () => {
       data-testid="schedule-page"
     >
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Schedule</h1>
-        <p className="text-muted-foreground mt-1">Manage weekly schedules and resolve conflicts</p>
+        <h1 className="text-3xl font-semibold tracking-tight">Security Duty Schedule</h1>
+        <p className="text-muted-foreground mt-1">Manage security guard shifts and assignments</p>
       </div>
-
-      {conflicts.length > 0 && (
-        <Card className="p-4 border-[hsl(var(--status-warning))] bg-[hsl(var(--status-warning)/.05)]" data-testid="conflicts-panel">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-status-warning flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <h3 className="text-sm font-semibold mb-2">Scheduling Conflicts Detected</h3>
-              <div className="space-y-1">
-                {conflicts.map((conflict) => (
-                  <p key={conflict.id} className="text-sm text-foreground/80" data-testid={`conflict-${conflict.id}`}>
-                    • {conflict.message}
-                  </p>
-                ))}
-              </div>
-              <Button size="sm" className="mt-3" data-testid="resolve-conflicts-button">
-                Resolve Conflicts
-              </Button>
-            </div>
-          </div>
-        </Card>
-      )}
 
       <Card className="p-6 shadow-sm">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={handlePreviousWeek} data-testid="prev-week-schedule">
+            <Button variant="ghost" size="icon" onClick={handlePreviousWeek} data-testid="prev-week">
               <ChevronLeft className="w-5 h-5" />
             </Button>
             <h3 className="text-base sm:text-lg font-semibold min-w-[200px] text-center">{formatWeekRange()}</h3>
-            <Button variant="ghost" size="icon" onClick={handleNextWeek} data-testid="next-week-schedule">
+            <Button variant="ghost" size="icon" onClick={handleNextWeek} data-testid="next-week">
               <ChevronRight className="w-5 h-5" />
             </Button>
             <Button variant="outline" size="sm" onClick={handleToday} data-testid="today-button">
               Today
             </Button>
           </div>
-          <Button onClick={() => setIsAddEventOpen(true)} data-testid="add-schedule-button">
+          <Button onClick={() => setIsAddScheduleOpen(true)} data-testid="add-schedule-button">
             <Plus className="w-4 h-4 mr-2" />
-            Add to Schedule
+            Add Schedule
           </Button>
         </div>
 
@@ -259,6 +236,7 @@ const Schedule = () => {
           {weekDays.map((day, idx) => {
             const date = weekDates[idx];
             const isToday = new Date().toDateString() === date.toDateString();
+            const daySchedules = getSchedulesByDate(date);
             
             return (
               <motion.div
@@ -274,191 +252,198 @@ const Schedule = () => {
                     {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                   </p>
                 </div>
-              <div 
-                className={`bg-card border border-border border-t-0 rounded-b-lg p-2 space-y-2 min-h-[360px] transition-colors ${
-                  dragOverDay === day ? 'bg-accent/50 border-primary' : ''
-                }`}
-                data-testid={`schedule-day-${day.toLowerCase()}`}
-                onDragOver={(e) => handleDragOver(e, day)}
-                onDragEnter={(e) => handleDragEnter(e, day)}
-                onDragLeave={handleDragLeave}
-                onDrop={(e) => handleDrop(e, day)}
-              >
-                {getEventsByDay(day).map((event) => (
-                  <motion.div
-                    key={event.id}
-                    draggable="true"
-                    onDragStart={(e) => handleDragStart(e, event)}
-                    onDragEnd={handleDragEnd}
-                    whileHover={{ scale: 1.02 }}
-                    className={`p-2 rounded ${eventTypeColors[event.type]} cursor-move transition-all ${
-                      draggedEvent?.id === event.id ? 'opacity-50' : ''
-                    }`}
-                    data-testid={`schedule-event-${event.id}`}
-                  >
-                    <div className="text-xs font-mono text-foreground/70 mb-1">{event.time}</div>
-                    <div className="text-sm font-medium mb-1">{event.title}</div>
-                    <div className="text-xs opacity-80">{event.assignee}</div>
-                    <div className="text-xs opacity-70 mt-1">{event.duration}h</div>
-                  </motion.div>
-                ))}
-                {getEventsByDay(day).length === 0 && (
-                  <div className="flex items-center justify-center h-full text-muted-foreground text-sm py-8">
-                    Drop events here
-                  </div>
-                )}
-              </div>
+                <div 
+                  className="bg-card border border-border border-t-0 rounded-b-lg p-2 space-y-2 min-h-[360px]"
+                  data-testid={`schedule-day-${day.toLowerCase()}`}
+                >
+                  {daySchedules.map((schedule) => (
+                    <motion.div
+                      key={schedule.id}
+                      whileHover={{ scale: 1.02 }}
+                      className={`p-2 rounded ${shiftColors[schedule.shift]} cursor-pointer transition-all`}
+                      data-testid={`schedule-${schedule.id}`}
+                    >
+                      <div className="flex items-center gap-1 mb-1">
+                        <Shield className="w-3 h-3" />
+                        <div className="text-xs font-medium">{schedule.staff_name}</div>
+                      </div>
+                      <div className="flex items-center gap-1 text-xs opacity-80">
+                        <Clock className="w-3 h-3" />
+                        <span>{schedule.start_time} - {schedule.end_time}</span>
+                      </div>
+                      <div className="text-xs opacity-70 mt-1">{schedule.department}</div>
+                      <Badge variant="secondary" className="text-xs mt-1">
+                        {schedule.shift}
+                      </Badge>
+                    </motion.div>
+                  ))}
+                  {daySchedules.length === 0 && (
+                    <div className="flex items-center justify-center h-full text-muted-foreground text-sm py-8">
+                      No schedules
+                    </div>
+                  )}
+                </div>
               </motion.div>
             );
           })}
         </div>
       </Card>
 
+      {/* Staff Availability Summary */}
       <div className="grid grid-cols-12 gap-6">
         <Card className="col-span-12 lg:col-span-6 p-6 shadow-sm">
-          <h3 className="text-base font-semibold mb-4">Team Availability</h3>
+          <h3 className="text-base font-semibold mb-4">Security Staff</h3>
           <div className="space-y-3">
-            {['Avery Chen', 'Sarah Mitchell', 'John Kim', 'Lisa Martinez', 'Alex Davis'].map((member, idx) => (
+            {securityStaff.map((staff, idx) => (
               <motion.div
-                key={member}
+                key={staff.id}
                 initial={{ opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: idx * 0.04, duration: 0.22 }}
                 className="flex items-center justify-between p-3 rounded-md border border-border hover:bg-accent/30 transition-colors"
-                data-testid={`availability-${member.toLowerCase().replace(/\s+/g, '-')}`}
+                data-testid={`staff-${staff.id}`}
               >
-                <span className="text-sm font-medium">{member}</span>
-                <Badge variant="secondary" className="bg-[hsl(var(--status-success)/.1)] text-[hsl(var(--status-success))] border border-[hsl(var(--status-success)/.2)]">
-                  Available
-                </Badge>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-primary/10">
+                    <Shield className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium">{staff.name}</p>
+                    <p className="text-xs text-muted-foreground">{staff.employee_id} • {staff.department_assigned}</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <Badge variant="secondary" className="text-xs mb-1">
+                    {staff.shift} shift
+                  </Badge>
+                  <p className="text-xs text-muted-foreground">{staff.phone}</p>
+                </div>
               </motion.div>
             ))}
           </div>
         </Card>
 
         <Card className="col-span-12 lg:col-span-6 p-6 shadow-sm">
-          <h3 className="text-base font-semibold mb-4">Quick Stats</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="p-4 rounded-lg bg-accent">
-              <p className="text-2xl font-semibold">34</p>
-              <p className="text-sm text-muted-foreground mt-1">Scheduled Hours</p>
-            </div>
-            <div className="p-4 rounded-lg bg-accent">
-              <p className="text-2xl font-semibold">12</p>
-              <p className="text-sm text-muted-foreground mt-1">Team Members</p>
-            </div>
-            <div className="p-4 rounded-lg bg-accent">
-              <p className="text-2xl font-semibold">89%</p>
-              <p className="text-sm text-muted-foreground mt-1">Utilization</p>
-            </div>
-            <div className="p-4 rounded-lg bg-accent">
-              <p className="text-2xl font-semibold">2</p>
-              <p className="text-sm text-muted-foreground mt-1">Conflicts</p>
-            </div>
+          <h3 className="text-base font-semibold mb-4">Shift Distribution</h3>
+          <div className="space-y-4">
+            {['morning', 'evening', 'night'].map((shift, idx) => {
+              const count = securityStaff.filter(s => s.shift === shift).length;
+              return (
+                <motion.div
+                  key={shift}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.04, duration: 0.22 }}
+                  className="p-4 rounded-lg bg-accent"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium capitalize">{shift} Shift</span>
+                    <span className="text-sm text-muted-foreground">{count} guards</span>
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {shift === 'morning' && '06:00 AM - 02:00 PM'}
+                    {shift === 'evening' && '02:00 PM - 10:00 PM'}
+                    {shift === 'night' && '10:00 PM - 06:00 AM'}
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         </Card>
       </div>
 
-      {/* Add Event Dialog */}
-      <Dialog open={isAddEventOpen} onOpenChange={setIsAddEventOpen}>
-        <DialogContent className="max-w-2xl" data-testid="add-event-dialog">
+      {/* Add Schedule Dialog */}
+      <Dialog open={isAddScheduleOpen} onOpenChange={setIsAddScheduleOpen}>
+        <DialogContent className="max-w-2xl" data-testid="add-schedule-dialog">
           <DialogHeader>
-            <DialogTitle>Add Event to Schedule</DialogTitle>
+            <DialogTitle>Add Duty Schedule</DialogTitle>
             <DialogDescription>
-              Create a new event, meeting, or task in the weekly schedule
+              Assign security guard to a shift
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
-            {/* Event Title */}
             <div>
-              <label className="text-sm font-semibold mb-2 block">Event Title *</label>
-              <Input
-                value={newEvent.title}
-                onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
-                placeholder="e.g., Team Meeting, Client Call"
-                data-testid="new-event-title"
-              />
+              <label className="text-sm font-semibold mb-2 block">Security Staff *</label>
+              <Select value={newSchedule.staff_id} onValueChange={handleStaffChange}>
+                <SelectTrigger className="bg-background" data-testid="new-schedule-staff">
+                  <SelectValue placeholder="Select security staff" />
+                </SelectTrigger>
+                <SelectContent className="bg-background">
+                  {securityStaff.map(staff => (
+                    <SelectItem key={staff.id} value={staff.id}>
+                      {staff.name} - {staff.employee_id} ({staff.shift} shift)
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
-            {/* Day and Time */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block">Day</label>
-                <Select value={newEvent.day} onValueChange={(value) => setNewEvent({ ...newEvent, day: value })}>
-                  <SelectTrigger className="bg-background" data-testid="new-event-day">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-background">
-                    {weekDays.map(day => (
-                      <SelectItem key={day} value={day}>{day}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="text-sm font-semibold mb-2 block">Time</label>
-                <Select value={newEvent.time} onValueChange={(value) => setNewEvent({ ...newEvent, time: value })}>
-                  <SelectTrigger className="bg-background" data-testid="new-event-time">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-background">
-                    {timeSlots.map(time => (
-                      <SelectItem key={time} value={time}>{time}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Duration and Type */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-semibold mb-2 block">Duration (hours)</label>
+                <label className="text-sm font-semibold mb-2 block">Date *</label>
                 <Input
-                  type="number"
-                  min="1"
-                  max="8"
-                  value={newEvent.duration}
-                  onChange={(e) => setNewEvent({ ...newEvent, duration: parseInt(e.target.value) || 1 })}
-                  data-testid="new-event-duration"
+                  type="date"
+                  value={newSchedule.date}
+                  onChange={(e) => setNewSchedule({ ...newSchedule, date: e.target.value })}
+                  data-testid="new-schedule-date"
                 />
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block">Type</label>
-                <Select value={newEvent.type} onValueChange={(value) => setNewEvent({ ...newEvent, type: value })}>
-                  <SelectTrigger className="bg-background" data-testid="new-event-type">
+                <label className="text-sm font-semibold mb-2 block">Shift</label>
+                <Select value={newSchedule.shift} onValueChange={handleShiftChange}>
+                  <SelectTrigger className="bg-background" data-testid="new-schedule-shift">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-background">
-                    <SelectItem value="meeting">Meeting</SelectItem>
-                    <SelectItem value="task">Task</SelectItem>
-                    <SelectItem value="leave">Leave</SelectItem>
+                    <SelectItem value="morning">Morning (06:00 - 14:00)</SelectItem>
+                    <SelectItem value="evening">Evening (14:00 - 22:00)</SelectItem>
+                    <SelectItem value="night">Night (22:00 - 06:00)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
-            {/* Assignee */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-semibold mb-2 block">Start Time</label>
+                <Input
+                  type="time"
+                  value={newSchedule.start_time}
+                  onChange={(e) => setNewSchedule({ ...newSchedule, start_time: e.target.value })}
+                  data-testid="new-schedule-start"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-semibold mb-2 block">End Time</label>
+                <Input
+                  type="time"
+                  value={newSchedule.end_time}
+                  onChange={(e) => setNewSchedule({ ...newSchedule, end_time: e.target.value })}
+                  data-testid="new-schedule-end"
+                />
+              </div>
+            </div>
+
             <div>
-              <label className="text-sm font-semibold mb-2 block">Assignee</label>
+              <label className="text-sm font-semibold mb-2 block">Department</label>
               <Input
-                value={newEvent.assignee}
-                onChange={(e) => setNewEvent({ ...newEvent, assignee: e.target.value })}
-                placeholder="e.g., John Doe, All, Multiple"
-                data-testid="new-event-assignee"
+                value={newSchedule.department}
+                onChange={(e) => setNewSchedule({ ...newSchedule, department: e.target.value })}
+                placeholder="e.g., Main Gate, CSE Block"
+                data-testid="new-schedule-department"
               />
             </div>
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsAddEventOpen(false)} data-testid="cancel-add-event">
+            <Button variant="outline" onClick={() => setIsAddScheduleOpen(false)} data-testid="cancel-add-schedule">
               <X className="w-4 h-4 mr-2" />
               Cancel
             </Button>
-            <Button onClick={handleAddEvent} disabled={!newEvent.title.trim()} data-testid="confirm-add-event">
+            <Button onClick={handleCreateSchedule} data-testid="confirm-add-schedule">
               <Plus className="w-4 h-4 mr-2" />
-              Add Event
+              Add Schedule
             </Button>
           </DialogFooter>
         </DialogContent>
