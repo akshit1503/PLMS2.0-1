@@ -220,6 +220,268 @@ async def verify_otp(request: OTPVerifyRequest):
         token=token
     )
 
+# ==================== VEHICLE ROUTES ====================
+
+@api_router.post("/vehicles", response_model=Vehicle)
+async def create_vehicle_entry(vehicle: VehicleCreate):
+    """Register vehicle entry"""
+    vehicle_obj = Vehicle(**vehicle.model_dump())
+    doc = vehicle_obj.model_dump()
+    doc['entry_time'] = doc['entry_time'].isoformat()
+    
+    # Update parking spot if provided
+    if vehicle.parking_spot:
+        await db.parking_spots.update_one(
+            {"spot_number": vehicle.parking_spot},
+            {"$set": {"status": "occupied", "vehicle_id": vehicle_obj.id}}
+        )
+    
+    await db.vehicles.insert_one(doc)
+    return vehicle_obj
+
+@api_router.get("/vehicles", response_model=List[Vehicle])
+async def get_vehicles(status: Optional[str] = None):
+    """Get all vehicles or filter by status"""
+    query = {} if not status else {"status": status}
+    vehicles = await db.vehicles.find(query, {"_id": 0}).to_list(1000)
+    
+    for vehicle in vehicles:
+        if isinstance(vehicle.get('entry_time'), str):
+            vehicle['entry_time'] = datetime.fromisoformat(vehicle['entry_time'])
+        if vehicle.get('exit_time') and isinstance(vehicle['exit_time'], str):
+            vehicle['exit_time'] = datetime.fromisoformat(vehicle['exit_time'])
+    
+    return vehicles
+
+@api_router.post("/vehicles/exit")
+async def vehicle_exit(exit_data: VehicleExit):
+    """Register vehicle exit"""
+    exit_time = datetime.now(timezone.utc)
+    
+    vehicle = await db.vehicles.find_one({"id": exit_data.vehicle_id}, {"_id": 0})
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    
+    # Update vehicle status
+    await db.vehicles.update_one(
+        {"id": exit_data.vehicle_id},
+        {"$set": {"status": "exited", "exit_time": exit_time.isoformat()}}
+    )
+    
+    # Free up parking spot
+    if vehicle.get('parking_spot'):
+        await db.parking_spots.update_one(
+            {"spot_number": vehicle['parking_spot']},
+            {"$set": {"status": "available", "vehicle_id": None}}
+        )
+    
+    return {"success": True, "message": "Vehicle exit registered"}
+
+@api_router.get("/vehicles/stats")
+async def get_vehicle_stats():
+    """Get real-time vehicle statistics"""
+    total_inside = await db.vehicles.count_documents({"status": "inside"})
+    total_exited_today = await db.vehicles.count_documents({
+        "status": "exited",
+        "exit_time": {"$gte": datetime.now(timezone.utc).replace(hour=0, minute=0, second=0).isoformat()}
+    })
+    
+    # Get department-wise count
+    pipeline = [
+        {"$match": {"status": "inside"}},
+        {"$group": {"_id": "$department", "count": {"$sum": 1}}}
+    ]
+    dept_stats = await db.vehicles.aggregate(pipeline).to_list(100)
+    
+    return {
+        "vehicles_inside": total_inside,
+        "vehicles_exited_today": total_exited_today,
+        "department_wise": dept_stats
+    }
+
+# ==================== PARKING SPOT ROUTES ====================
+
+@api_router.post("/parking-spots", response_model=ParkingSpot)
+async def create_parking_spot(spot: ParkingSpotCreate):
+    """Create a new parking spot"""
+    spot_obj = ParkingSpot(**spot.model_dump())
+    doc = spot_obj.model_dump()
+    await db.parking_spots.insert_one(doc)
+    return spot_obj
+
+@api_router.get("/parking-spots", response_model=List[ParkingSpot])
+async def get_parking_spots(department: Optional[str] = None, status: Optional[str] = None):
+    """Get parking spots with optional filters"""
+    query = {}
+    if department:
+        query["department"] = department
+    if status:
+        query["status"] = status
+    
+    spots = await db.parking_spots.find(query, {"_id": 0}).to_list(1000)
+    return spots
+
+@api_router.get("/parking-spots/stats")
+async def get_parking_stats():
+    """Get parking occupancy statistics"""
+    total_spots = await db.parking_spots.count_documents({})
+    occupied_spots = await db.parking_spots.count_documents({"status": "occupied"})
+    available_spots = total_spots - occupied_spots
+    
+    occupancy_rate = (occupied_spots / total_spots * 100) if total_spots > 0 else 0
+    
+    return {
+        "total_spots": total_spots,
+        "occupied_spots": occupied_spots,
+        "available_spots": available_spots,
+        "occupancy_rate": round(occupancy_rate, 1)
+    }
+
+# ==================== EVENT ROUTES ====================
+
+@api_router.post("/events", response_model=Event)
+async def create_event(event: EventCreate):
+    """Create VIP/Examiner event"""
+    event_obj = Event(**event.model_dump())
+    doc = event_obj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    
+    await db.events.insert_one(doc)
+    return event_obj
+
+@api_router.get("/events", response_model=List[Event])
+async def get_events(status: Optional[str] = None):
+    """Get all events or filter by status"""
+    query = {} if not status else {"status": status}
+    events = await db.events.find(query, {"_id": 0}).to_list(1000)
+    
+    for event in events:
+        if isinstance(event.get('created_at'), str):
+            event['created_at'] = datetime.fromisoformat(event['created_at'])
+    
+    return events
+
+@api_router.put("/events/{event_id}")
+async def update_event(event_id: str, status: str):
+    """Update event status"""
+    result = await db.events.update_one(
+        {"id": event_id},
+        {"$set": {"status": status}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Event not found")
+    
+    return {"success": True, "message": "Event updated"}
+
+@api_router.delete("/events/{event_id}")
+async def delete_event(event_id: str):
+    """Delete an event"""
+    result = await db.events.delete_one({"id": event_id})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Event not found")
+    
+    return {"success": True, "message": "Event deleted"}
+
+# ==================== SECURITY STAFF ROUTES ====================
+
+@api_router.post("/security-staff", response_model=SecurityStaff)
+async def create_security_staff(staff: SecurityStaffCreate):
+    """Add security staff member"""
+    staff_obj = SecurityStaff(**staff.model_dump())
+    doc = staff_obj.model_dump()
+    await db.security_staff.insert_one(doc)
+    return staff_obj
+
+@api_router.get("/security-staff", response_model=List[SecurityStaff])
+async def get_security_staff(status: Optional[str] = None):
+    """Get all security staff"""
+    query = {} if not status else {"status": status}
+    staff = await db.security_staff.find(query, {"_id": 0}).to_list(1000)
+    return staff
+
+@api_router.put("/security-staff/{staff_id}")
+async def update_security_staff_status(staff_id: str, status: str):
+    """Update security staff status"""
+    result = await db.security_staff.update_one(
+        {"id": staff_id},
+        {"$set": {"status": status}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Staff not found")
+    
+    return {"success": True, "message": "Staff status updated"}
+
+# ==================== DUTY SCHEDULE ROUTES ====================
+
+@api_router.post("/duty-schedules", response_model=DutySchedule)
+async def create_duty_schedule(schedule: DutyScheduleCreate):
+    """Create duty schedule"""
+    schedule_obj = DutySchedule(**schedule.model_dump())
+    doc = schedule_obj.model_dump()
+    await db.duty_schedules.insert_one(doc)
+    return schedule_obj
+
+@api_router.get("/duty-schedules", response_model=List[DutySchedule])
+async def get_duty_schedules(date: Optional[str] = None):
+    """Get duty schedules"""
+    query = {} if not date else {"date": date}
+    schedules = await db.duty_schedules.find(query, {"_id": 0}).to_list(1000)
+    return schedules
+
+# ==================== REPORTS ROUTES ====================
+
+@api_router.get("/reports/daily")
+async def get_daily_report():
+    """Get daily parking report"""
+    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0).isoformat()
+    
+    vehicles_entered = await db.vehicles.count_documents({
+        "entry_time": {"$gte": today}
+    })
+    
+    vehicles_exited = await db.vehicles.count_documents({
+        "status": "exited",
+        "exit_time": {"$gte": today}
+    })
+    
+    # Peak hour analysis
+    pipeline = [
+        {"$match": {"entry_time": {"$gte": today}}},
+        {"$group": {
+            "_id": {"$hour": {"$toDate": "$entry_time"}},
+            "count": {"$sum": 1}
+        }},
+        {"$sort": {"count": -1}},
+        {"$limit": 1}
+    ]
+    
+    return {
+        "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "vehicles_entered": vehicles_entered,
+        "vehicles_exited": vehicles_exited,
+        "currently_inside": vehicles_entered - vehicles_exited
+    }
+
+@api_router.get("/reports/department-wise")
+async def get_department_report():
+    """Get department-wise parking usage"""
+    pipeline = [
+        {"$group": {
+            "_id": "$department",
+            "total_vehicles": {"$sum": 1},
+            "currently_inside": {
+                "$sum": {"$cond": [{"$eq": ["$status", "inside"]}, 1, 0]}
+            }
+        }},
+        {"$sort": {"total_vehicles": -1}}
+    ]
+    
+    dept_stats = await db.vehicles.aggregate(pipeline).to_list(100)
+    return {"departments": dept_stats}
+
 # Include the router in the main app
 app.include_router(api_router)
 
