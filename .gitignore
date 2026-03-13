@@ -64,3 +64,7 @@ coverage/
 
 # Emergent specific (if running on Emergent platform)
 .emergent/
+-e 
+# Environment files
+*.env
+*.env.*
