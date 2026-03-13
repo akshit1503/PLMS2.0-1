@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Users, Mail, Phone, Calendar, MoreVertical, Plus, X, Grid3x3, List } from 'lucide-react';
+import { Users, Mail, Phone, Shield, MoreVertical, Plus, X, Grid3x3, List, Clock } from 'lucide-react';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Avatar, AvatarFallback } from '../components/ui/avatar';
 import { Badge } from '../components/ui/badge';
-import { Textarea } from '../components/ui/textarea';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,12 +20,6 @@ import {
   TableHeader,
   TableRow,
 } from '../components/ui/table';
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '../components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -44,160 +36,114 @@ import {
   SelectValue,
 } from '../components/ui/select';
 
-const initialTeam = [
-  {
-    id: 1,
-    name: 'Avery Chen',
-    initials: 'AC',
-    role: 'Sales Manager',
-    department: 'Sales',
-    email: 'avery.chen@company.com',
-    phone: '+1 (555) 123-4567',
-    status: 'active',
-    skills: ['Onboarding', 'Client Relations', 'CRM'],
-    availability: 'Available',
-  },
-  {
-    id: 2,
-    name: 'Sarah Mitchell',
-    initials: 'SM',
-    role: 'HR Specialist',
-    department: 'HR',
-    email: 'sarah.mitchell@company.com',
-    phone: '+1 (555) 234-5678',
-    status: 'active',
-    skills: ['Employee Relations', 'Recruitment', 'Policy'],
-    availability: 'Available',
-  },
-  {
-    id: 3,
-    name: 'John Kim',
-    initials: 'JK',
-    role: 'Senior Developer',
-    department: 'IT',
-    email: 'john.kim@company.com',
-    phone: '+1 (555) 345-6789',
-    status: 'active',
-    skills: ['System Architecture', 'Database', 'Migration'],
-    availability: 'Busy',
-  },
-  {
-    id: 4,
-    name: 'Lisa Martinez',
-    initials: 'LM',
-    role: 'DevOps Engineer',
-    department: 'IT',
-    email: 'lisa.martinez@company.com',
-    phone: '+1 (555) 456-7890',
-    status: 'active',
-    skills: ['Cloud Infrastructure', 'CI/CD', 'Monitoring'],
-    availability: 'Available',
-  },
-  {
-    id: 5,
-    name: 'Alex Davis',
-    initials: 'AD',
-    role: 'Financial Analyst',
-    department: 'Finance',
-    email: 'alex.davis@company.com',
-    phone: '+1 (555) 567-8901',
-    status: 'active',
-    skills: ['Budgeting', 'Forecasting', 'Reporting'],
-    availability: 'Available',
-  },
-  {
-    id: 6,
-    name: 'Maria Brown',
-    initials: 'MB',
-    role: 'Payroll Coordinator',
-    department: 'Finance',
-    email: 'maria.brown@company.com',
-    phone: '+1 (555) 678-9012',
-    status: 'active',
-    skills: ['Payroll Processing', 'Tax Compliance', 'Benefits'],
-    availability: 'Available',
-  },
-];
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
 const Team = () => {
-  const navigate = useNavigate();
-  const [team, setTeam] = useState(() => {
-    const saved = localStorage.getItem('teamMembers');
-    return saved ? JSON.parse(saved) : initialTeam;
-  });
-
+  const [securityStaff, setSecurityStaff] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'list'
+  const [viewMode, setViewMode] = useState('grid');
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState(null);
+  const [loading, setLoading] = useState(true);
+  
   const [newMember, setNewMember] = useState({
     name: '',
-    role: '',
-    department: '',
-    email: '',
+    employee_id: '',
     phone: '',
-    skills: '',
-    availability: 'Available'
+    email: '',
+    shift: 'morning',
+    department_assigned: ''
   });
 
   useEffect(() => {
-    localStorage.setItem('teamMembers', JSON.stringify(team));
-  }, [team]);
+    fetchSecurityStaff();
+  }, []);
 
-  const filteredTeam = team.filter(member =>
-    member.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    member.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    member.role.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const availabilityColors = {
-    'Available': 'bg-[hsl(var(--status-success)/.1)] text-[hsl(var(--status-success))] border border-[hsl(var(--status-success)/.2)]',
-    'Busy': 'bg-[hsl(var(--status-warning)/.1)] text-[hsl(var(--status-warning))] border border-[hsl(var(--status-warning)/.2)]',
-    'Off': 'bg-muted text-foreground',
-  };
-
-  const handleAddMember = () => {
-    if (newMember.name.trim() && newMember.email.trim()) {
-      const initials = newMember.name.split(' ').map(n => n[0]).join('').toUpperCase();
-      const member = {
-        id: team.length + 1,
-        name: newMember.name,
-        initials: initials,
-        role: newMember.role || 'Team Member',
-        department: newMember.department || 'General',
-        email: newMember.email,
-        phone: newMember.phone || 'Not provided',
-        status: 'active',
-        skills: newMember.skills ? newMember.skills.split(',').map(s => s.trim()) : [],
-        availability: newMember.availability
-      };
-      setTeam([...team, member]);
-      setIsAddMemberOpen(false);
-      setNewMember({
-        name: '',
-        role: '',
-        department: '',
-        email: '',
-        phone: '',
-        skills: '',
-        availability: 'Available'
-      });
+  const fetchSecurityStaff = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/security-staff`);
+      const data = await response.json();
+      setSecurityStaff(data);
+      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching security staff:', error);
+      setLoading(false);
     }
   };
 
-  const handleViewProfile = (member) => {
-    setSelectedMember(member);
-    setIsProfileOpen(true);
+  const handleAddMember = async () => {
+    if (!newMember.name.trim() || !newMember.employee_id.trim()) {
+      alert('Please fill in required fields');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/security-staff`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newMember)
+      });
+
+      if (response.ok) {
+        await fetchSecurityStaff();
+        setIsAddMemberOpen(false);
+        setNewMember({
+          name: '',
+          employee_id: '',
+          phone: '',
+          email: '',
+          shift: 'morning',
+          department_assigned: ''
+        });
+      }
+    } catch (error) {
+      console.error('Error adding security staff:', error);
+    }
   };
 
-  const handleAssignTask = (member) => {
-    navigate('/tasks', { state: { assignTo: member } });
+  const handleUpdateStatus = async (staffId, newStatus) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/security-staff/${staffId}?status=${newStatus}`, {
+        method: 'PUT'
+      });
+
+      if (response.ok) {
+        await fetchSecurityStaff();
+        if (selectedMember && selectedMember.id === staffId) {
+          setSelectedMember({ ...selectedMember, status: newStatus });
+        }
+      }
+    } catch (error) {
+      console.error('Error updating status:', error);
+    }
   };
 
-  const handleViewSchedule = (member) => {
-    navigate('/schedule', { state: { member: member } });
+  const filteredStaff = securityStaff.filter(member =>
+    member.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    member.employee_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    member.department_assigned.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const statusColors = {
+    'available': 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+    'on-duty': 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
+    'off-duty': 'bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400',
   };
+
+  const shiftColors = {
+    'morning': 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
+    'evening': 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
+    'night': 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400',
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full" data-testid="loading">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <motion.div
@@ -208,15 +154,15 @@ const Team = () => {
       data-testid="team-page"
     >
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Team</h1>
-        <p className="text-muted-foreground mt-1">View and manage team members</p>
+        <h1 className="text-3xl font-semibold tracking-tight">Security Team</h1>
+        <p className="text-muted-foreground mt-1">Manage security guards and communication</p>
       </div>
 
       <Card className="p-6 shadow-sm">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
           <Input
             type="text"
-            placeholder="Search team members..."
+            placeholder="Search security staff..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="max-w-xs"
@@ -245,7 +191,7 @@ const Team = () => {
             </div>
             <Button onClick={() => setIsAddMemberOpen(true)} data-testid="add-member-button">
               <Plus className="w-4 h-4 mr-2" />
-              Add Member
+              Add Guard
             </Button>
           </div>
         </div>
@@ -253,82 +199,79 @@ const Team = () => {
         {/* Grid View */}
         {viewMode === 'grid' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredTeam.map((member, idx) => (
+            {filteredStaff.map((member, idx) => (
               <motion.div
-              key={member.id}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: idx * 0.04, duration: 0.22 }}
-              whileHover={{ y: -4 }}
-              data-testid={`team-member-${member.id}`}
-            >
-              <Card className="p-5 shadow-sm hover:shadow-md transition-all">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="w-12 h-12">
-                      <AvatarFallback className="bg-primary text-primary-foreground text-base font-medium">
-                        {member.initials}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <h3 className="text-sm font-semibold">{member.name}</h3>
-                      <p className="text-xs text-muted-foreground">{member.role}</p>
+                key={member.id}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: idx * 0.04, duration: 0.22 }}
+                whileHover={{ y: -4 }}
+                data-testid={`team-member-${member.id}`}
+              >
+                <Card className="p-5 shadow-sm hover:shadow-md transition-all">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-3 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600">
+                        <Shield className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-semibold">{member.name}</h3>
+                        <p className="text-xs text-muted-foreground">{member.employee_id}</p>
+                      </div>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreVertical className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="bg-background">
+                        <DropdownMenuItem onClick={() => {
+                          setSelectedMember(member);
+                          setIsProfileOpen(true);
+                        }} data-testid={`view-profile-${member.id}`}>
+                          View Profile
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(member.id, 'on-duty')}>
+                          Mark On Duty
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(member.id, 'available')}>
+                          Mark Available
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+
+                  <div className="space-y-2 mb-4">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Users className="w-3.5 h-3.5" />
+                      <span>{member.department_assigned}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>{member.email}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>{member.phone}</span>
                     </div>
                   </div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <MoreVertical className="w-4 h-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="bg-background">
-                      <DropdownMenuItem onClick={() => handleViewProfile(member)} data-testid={`view-profile-${member.id}`}>
-                        View Profile
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleAssignTask(member)} data-testid={`assign-task-${member.id}`}>
-                        Assign Task
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleViewSchedule(member)} data-testid={`view-schedule-${member.id}`}>
-                        View Schedule
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
 
-                <div className="space-y-2 mb-4">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Users className="w-3.5 h-3.5" />
-                    <span>{member.department}</span>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Badge variant="secondary" className={`text-xs ${shiftColors[member.shift]}`}>
+                      <Clock className="w-3 h-3 mr-1" />
+                      {member.shift}
+                    </Badge>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Mail className="w-3.5 h-3.5" />
-                    <span>{member.email}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Phone className="w-3.5 h-3.5" />
-                    <span>{member.phone}</span>
-                  </div>
-                </div>
 
-                <div className="mb-4">
-                  <p className="text-xs text-muted-foreground mb-2">Skills</p>
-                  <div className="flex flex-wrap gap-1">
-                    {member.skills.map((skill, i) => (
-                      <Badge key={i} variant="secondary" className="text-xs">
-                        {skill}
-                      </Badge>
-                    ))}
+                  <div className="pt-3 border-t border-border">
+                    <Badge variant="secondary" className={`text-xs ${statusColors[member.status]}`}>
+                      {member.status}
+                    </Badge>
                   </div>
-                </div>
-
-                <div className="pt-3 border-t border-border">
-                  <Badge variant="secondary" className={`text-xs ${availabilityColors[member.availability]}`}>
-                    {member.availability}
-                  </Badge>
-                </div>
-              </Card>
-            </motion.div>
-          ))}
+                </Card>
+              </motion.div>
+            ))}
           </div>
         )}
 
@@ -338,19 +281,18 @@ const Team = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[50px]"></TableHead>
                   <TableHead>Name</TableHead>
-                  <TableHead>Role</TableHead>
+                  <TableHead>Employee ID</TableHead>
                   <TableHead>Department</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Phone</TableHead>
-                  <TableHead>Skills</TableHead>
+                  <TableHead>Shift</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredTeam.map((member, idx) => (
+                {filteredStaff.map((member, idx) => (
                   <motion.tr
                     key={member.id}
                     initial={{ opacity: 0, y: 4 }}
@@ -359,55 +301,26 @@ const Team = () => {
                     className="border-t border-border hover:bg-accent/50 transition-colors"
                     data-testid={`team-member-row-${member.id}`}
                   >
-                    <TableCell>
-                      <Avatar className="w-10 h-10">
-                        <AvatarFallback className="bg-primary text-primary-foreground text-base font-medium">
-                          {member.initials}
-                        </AvatarFallback>
-                      </Avatar>
-                    </TableCell>
                     <TableCell className="font-medium">
-                      <div>
-                        <div className="font-semibold">{member.name}</div>
-                        <div className="text-xs text-muted-foreground">{member.initials}</div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm">{member.role}</TableCell>
-                    <TableCell>
                       <div className="flex items-center gap-2">
-                        <Users className="w-3.5 h-3.5 text-muted-foreground" />
-                        <span className="text-sm">{member.department}</span>
+                        <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600">
+                          <Shield className="w-4 h-4 text-white" />
+                        </div>
+                        <span>{member.name}</span>
                       </div>
                     </TableCell>
+                    <TableCell className="text-sm">{member.employee_id}</TableCell>
+                    <TableCell className="text-sm">{member.department_assigned}</TableCell>
+                    <TableCell className="text-sm">{member.email}</TableCell>
+                    <TableCell className="text-sm">{member.phone}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Mail className="w-3.5 h-3.5 text-muted-foreground" />
-                        <span className="text-sm">{member.email}</span>
-                      </div>
+                      <Badge variant="secondary" className={`text-xs ${shiftColors[member.shift]}`}>
+                        {member.shift}
+                      </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Phone className="w-3.5 h-3.5 text-muted-foreground" />
-                        <span className="text-sm">{member.phone}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1 max-w-[200px]">
-                        {member.skills.slice(0, 3).map((skill, i) => (
-                          <Badge key={i} variant="secondary" className="text-xs">
-                            {skill}
-                          </Badge>
-                        ))}
-                        {member.skills.length > 3 && (
-                          <Badge variant="secondary" className="text-xs">
-                            +{member.skills.length - 3}
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className={`text-xs ${availabilityColors[member.availability]}`}>
-                        {member.availability}
+                      <Badge variant="secondary" className={`text-xs ${statusColors[member.status]}`}>
+                        {member.status}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -418,14 +331,17 @@ const Team = () => {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="bg-background">
-                          <DropdownMenuItem onClick={() => handleViewProfile(member)} data-testid={`view-profile-${member.id}`}>
+                          <DropdownMenuItem onClick={() => {
+                            setSelectedMember(member);
+                            setIsProfileOpen(true);
+                          }}>
                             View Profile
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleAssignTask(member)} data-testid={`assign-task-${member.id}`}>
-                            Assign Task
+                          <DropdownMenuItem onClick={() => handleUpdateStatus(member.id, 'on-duty')}>
+                            Mark On Duty
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleViewSchedule(member)} data-testid={`view-schedule-${member.id}`}>
-                            View Schedule
+                          <DropdownMenuItem onClick={() => handleUpdateStatus(member.id, 'available')}>
+                            Mark Available
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -437,9 +353,9 @@ const Team = () => {
           </div>
         )}
 
-        {filteredTeam.length === 0 && (
+        {filteredStaff.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-muted-foreground">No team members found</p>
+            <p className="text-muted-foreground">No security staff found</p>
           </div>
         )}
       </Card>
@@ -448,9 +364,9 @@ const Team = () => {
       <Dialog open={isAddMemberOpen} onOpenChange={setIsAddMemberOpen}>
         <DialogContent className="max-w-2xl" data-testid="add-member-dialog">
           <DialogHeader>
-            <DialogTitle>Add New Team Member</DialogTitle>
+            <DialogTitle>Add Security Guard</DialogTitle>
             <DialogDescription>
-              Fill in the details to add a new team member
+              Add a new security staff member to the team
             </DialogDescription>
           </DialogHeader>
 
@@ -461,84 +377,67 @@ const Team = () => {
                 <Input
                   value={newMember.name}
                   onChange={(e) => setNewMember({ ...newMember, name: e.target.value })}
-                  placeholder="e.g., John Smith"
+                  placeholder="e.g., Rajesh Kumar"
                   data-testid="new-member-name"
                 />
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block">Email *</label>
+                <label className="text-sm font-semibold mb-2 block">Employee ID *</label>
+                <Input
+                  value={newMember.employee_id}
+                  onChange={(e) => setNewMember({ ...newMember, employee_id: e.target.value })}
+                  placeholder="e.g., SEC001"
+                  data-testid="new-member-id"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-semibold mb-2 block">Email</label>
                 <Input
                   type="email"
                   value={newMember.email}
                   onChange={(e) => setNewMember({ ...newMember, email: e.target.value })}
-                  placeholder="john.smith@company.com"
+                  placeholder="rajesh@college.edu"
                   data-testid="new-member-email"
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-semibold mb-2 block">Role</label>
-                <Input
-                  value={newMember.role}
-                  onChange={(e) => setNewMember({ ...newMember, role: e.target.value })}
-                  placeholder="e.g., Senior Developer"
-                  data-testid="new-member-role"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-semibold mb-2 block">Department</label>
-                <Select value={newMember.department} onValueChange={(value) => setNewMember({ ...newMember, department: value })}>
-                  <SelectTrigger className="bg-background" data-testid="new-member-department">
-                    <SelectValue placeholder="Select department" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-background">
-                    <SelectItem value="Finance">Finance</SelectItem>
-                    <SelectItem value="IT">IT</SelectItem>
-                    <SelectItem value="HR">HR</SelectItem>
-                    <SelectItem value="Sales">Sales</SelectItem>
-                    <SelectItem value="Operations">Operations</SelectItem>
-                    <SelectItem value="Marketing">Marketing</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-semibold mb-2 block">Phone</label>
                 <Input
                   type="tel"
                   value={newMember.phone}
                   onChange={(e) => setNewMember({ ...newMember, phone: e.target.value })}
-                  placeholder="+1 (555) 123-4567"
+                  placeholder="+91-9876543210"
                   data-testid="new-member-phone"
                 />
               </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block">Availability</label>
-                <Select value={newMember.availability} onValueChange={(value) => setNewMember({ ...newMember, availability: value })}>
-                  <SelectTrigger className="bg-background" data-testid="new-member-availability">
+                <label className="text-sm font-semibold mb-2 block">Shift</label>
+                <Select value={newMember.shift} onValueChange={(value) => setNewMember({ ...newMember, shift: value })}>
+                  <SelectTrigger className="bg-background" data-testid="new-member-shift">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-background">
-                    <SelectItem value="Available">Available</SelectItem>
-                    <SelectItem value="Busy">Busy</SelectItem>
-                    <SelectItem value="Off">Off</SelectItem>
+                    <SelectItem value="morning">Morning</SelectItem>
+                    <SelectItem value="evening">Evening</SelectItem>
+                    <SelectItem value="night">Night</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-
-            <div>
-              <label className="text-sm font-semibold mb-2 block">Skills (comma-separated)</label>
-              <Input
-                value={newMember.skills}
-                onChange={(e) => setNewMember({ ...newMember, skills: e.target.value })}
-                placeholder="e.g., JavaScript, React, Node.js"
-                data-testid="new-member-skills"
-              />
+              <div>
+                <label className="text-sm font-semibold mb-2 block">Department Assigned</label>
+                <Input
+                  value={newMember.department_assigned}
+                  onChange={(e) => setNewMember({ ...newMember, department_assigned: e.target.value })}
+                  placeholder="e.g., Main Gate, CSE Block"
+                  data-testid="new-member-department"
+                />
+              </div>
             </div>
           </div>
 
@@ -547,9 +446,9 @@ const Team = () => {
               <X className="w-4 h-4 mr-2" />
               Cancel
             </Button>
-            <Button onClick={handleAddMember} disabled={!newMember.name.trim() || !newMember.email.trim()} data-testid="confirm-add-member">
+            <Button onClick={handleAddMember} data-testid="confirm-add-member">
               <Plus className="w-4 h-4 mr-2" />
-              Add Member
+              Add Guard
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -562,14 +461,12 @@ const Team = () => {
             <>
               <DialogHeader>
                 <div className="flex items-center gap-4">
-                  <Avatar className="w-16 h-16">
-                    <AvatarFallback className="bg-primary text-primary-foreground text-xl font-medium">
-                      {selectedMember.initials}
-                    </AvatarFallback>
-                  </Avatar>
+                  <div className="p-4 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600">
+                    <Shield className="w-8 h-8 text-white" />
+                  </div>
                   <div>
                     <DialogTitle>{selectedMember.name}</DialogTitle>
-                    <DialogDescription>{selectedMember.role}</DialogDescription>
+                    <DialogDescription>{selectedMember.employee_id}</DialogDescription>
                   </div>
                 </div>
               </DialogHeader>
@@ -577,19 +474,19 @@ const Team = () => {
               <div className="space-y-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-semibold mb-1 block text-foreground">Department</label>
-                    <p className="text-sm text-muted-foreground">{selectedMember.department}</p>
+                    <label className="text-sm font-semibold mb-1 block">Department</label>
+                    <p className="text-sm text-muted-foreground">{selectedMember.department_assigned}</p>
                   </div>
                   <div>
-                    <label className="text-sm font-semibold mb-1 block text-foreground">Availability</label>
-                    <Badge variant="secondary" className={`text-xs ${availabilityColors[selectedMember.availability]}`}>
-                      {selectedMember.availability}
+                    <label className="text-sm font-semibold mb-1 block">Shift</label>
+                    <Badge variant="secondary" className={`${shiftColors[selectedMember.shift]}`}>
+                      {selectedMember.shift}
                     </Badge>
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-sm font-semibold mb-1 block text-foreground">Contact Information</label>
+                  <label className="text-sm font-semibold mb-1 block">Contact Information</label>
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Mail className="w-4 h-4" />
@@ -603,30 +500,23 @@ const Team = () => {
                 </div>
 
                 <div>
-                  <label className="text-sm font-semibold mb-2 block text-foreground">Skills</label>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedMember.skills.map((skill, i) => (
-                      <Badge key={i} variant="outline" className="text-xs">
-                        {skill}
-                      </Badge>
-                    ))}
-                  </div>
+                  <label className="text-sm font-semibold mb-1 block">Current Status</label>
+                  <Badge variant="secondary" className={`${statusColors[selectedMember.status]}`}>
+                    {selectedMember.status}
+                  </Badge>
                 </div>
 
                 <div className="border-t border-border pt-4">
-                  <label className="text-sm font-semibold mb-2 block text-foreground">Quick Actions</label>
+                  <label className="text-sm font-semibold mb-2 block">Quick Actions</label>
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => {
-                      setIsProfileOpen(false);
-                      handleAssignTask(selectedMember);
-                    }}>
-                      Assign Task
+                    <Button variant="outline" size="sm" onClick={() => handleUpdateStatus(selectedMember.id, 'on-duty')}>
+                      Mark On Duty
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => {
-                      setIsProfileOpen(false);
-                      handleViewSchedule(selectedMember);
-                    }}>
-                      View Schedule
+                    <Button variant="outline" size="sm" onClick={() => handleUpdateStatus(selectedMember.id, 'available')}>
+                      Mark Available
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => handleUpdateStatus(selectedMember.id, 'off-duty')}>
+                      Mark Off Duty
                     </Button>
                   </div>
                 </div>
