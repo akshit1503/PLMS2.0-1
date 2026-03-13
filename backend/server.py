@@ -57,6 +57,10 @@ class Vehicle(BaseModel):
     status: str = "inside"  # inside, exited
     speed: Optional[float] = None
     parking_spot: Optional[str] = None
+    token_number: Optional[int] = None
+    phone: Optional[str] = None
+    entry_gate: Optional[str] = None
+    notes: Optional[str] = None
 
 class VehicleCreate(BaseModel):
     license_plate: str
@@ -64,6 +68,9 @@ class VehicleCreate(BaseModel):
     department: str
     owner_name: str
     parking_spot: Optional[str] = None
+    token_number: Optional[int] = None
+    phone: Optional[str] = None
+    entry_gate: Optional[str] = None
 
 class VehicleExit(BaseModel):
     vehicle_id: str
