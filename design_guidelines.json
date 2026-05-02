@@ -1,0 +1,242 @@
+{
+  "project_name": "Parking Lot Management System (PLMS) Mobile App",
+  "theme": "Dark",
+  "archetype": "Archetype 4 (Swiss & High-Contrast)",
+  "rationale": "For an enterprise security and parking system, high contrast and legibility are critical. The dark mode matches the existing web app, relying on a near-black base with vivid blue accents to indicate interactive states. Typography strictly uses Manrope for authoritative headers and IBM Plex Sans for functional data reading. Elements are structured purely on function.",
+  "global_styles": {
+    "colors": {
+      "background": "#0A0B0E",
+      "surface": "#14161C",
+      "surface_elevated": "#1A1D24",
+      "primary": "#2563EB",
+      "primary_active": "#1D4ED8",
+      "text_primary": "#F8FAFC",
+      "text_secondary": "#94A3B8",
+      "border": "#1E293B",
+      "success": "#10B981",
+      "warning": "#F59E0B",
+      "error": "#EF4444",
+      "zones": {
+        "zone_a": "#3B82F6",
+        "zone_b": "#8B5CF6",
+        "zone_c": "#F59E0B",
+        "zone_d": "#10B981"
+      }
+    },
+    "typography": {
+      "font_family_heading": "Manrope-Bold",
+      "font_family_body": "IBMPlexSans-Regular",
+      "scales": {
+        "h1": { "fontSize": 32, "lineHeight": 40, "letterSpacing": -1, "fontFamily": "Manrope-Bold", "color": "#F8FAFC" },
+        "h2": { "fontSize": 24, "lineHeight": 32, "letterSpacing": -0.5, "fontFamily": "Manrope-Bold", "color": "#F8FAFC" },
+        "h3": { "fontSize": 20, "lineHeight": 28, "fontFamily": "Manrope-Bold", "color": "#F8FAFC" },
+        "body_large": { "fontSize": 16, "lineHeight": 24, "fontFamily": "IBMPlexSans-Regular", "color": "#F8FAFC" },
+        "body": { "fontSize": 14, "lineHeight": 20, "fontFamily": "IBMPlexSans-Regular", "color": "#94A3B8" },
+        "label": { "fontSize": 12, "lineHeight": 16, "textTransform": "uppercase", "letterSpacing": 1.5, "fontFamily": "Manrope-Bold", "color": "#94A3B8" }
+      }
+    },
+    "spacing": {
+      "xs": 4,
+      "sm": 8,
+      "md": 16,
+      "lg": 24,
+      "xl": 32,
+      "2xl": 48
+    },
+    "touch_targets": {
+      "min_height": 48,
+      "min_width": 48
+    }
+  },
+  "components": {
+    "card": {
+      "backgroundColor": "#14161C",
+      "borderRadius": 12,
+      "padding": 16,
+      "borderWidth": 1,
+      "borderColor": "#1E293B",
+      "marginBottom": 16
+    },
+    "button_primary": {
+      "backgroundColor": "#2563EB",
+      "borderRadius": 8,
+      "paddingVertical": 14,
+      "paddingHorizontal": 24,
+      "alignItems": "center",
+      "justifyContent": "center",
+      "minHeight": 48
+    },
+    "button_secondary": {
+      "backgroundColor": "transparent",
+      "borderWidth": 1,
+      "borderColor": "#1E293B",
+      "borderRadius": 8,
+      "paddingVertical": 14,
+      "paddingHorizontal": 24,
+      "alignItems": "center",
+      "justifyContent": "center",
+      "minHeight": 48
+    },
+    "input": {
+      "backgroundColor": "#0A0B0E",
+      "borderWidth": 1,
+      "borderColor": "#1E293B",
+      "borderRadius": 8,
+      "padding": 14,
+      "color": "#F8FAFC",
+      "minHeight": 48,
+      "fontFamily": "IBMPlexSans-Regular",
+      "fontSize": 16
+    },
+    "progress_bar_container": {
+      "height": 8,
+      "borderRadius": 4,
+      "backgroundColor": "#1E293B",
+      "overflow": "hidden"
+    },
+    "empty_state": {
+      "alignItems": "center",
+      "justifyContent": "center",
+      "padding": 32,
+      "opacity": 0.8
+    }
+  },
+  "navigation": {
+    "type": "bottom_tabs",
+    "theme": {
+      "backgroundColor": "#0A0B0E",
+      "activeTintColor": "#2563EB",
+      "inactiveTintColor": "#64748B",
+      "borderTopColor": "#1E293B",
+      "borderTopWidth": 1
+    },
+    "tabs": [
+      { "name": "Overview", "icon": "grid-outline", "component": "OverviewScreen" },
+      { "name": "Events", "icon": "calendar-outline", "component": "EventsStack" },
+      { "name": "Schedule", "icon": "time-outline", "component": "ScheduleScreen" },
+      { "name": "Team", "icon": "people-outline", "component": "TeamStack" },
+      { "name": "More", "icon": "menu-outline", "component": "MoreStack" }
+    ]
+  },
+  "screens": {
+    "AuthStack": {
+      "LoginScreen": {
+        "layout": "Centered form with subtle background image overlay.",
+        "elements": [
+          { "type": "Image", "usage": "Header background", "url": "media.images.login_bg", "style": { "height": 200, "opacity": 0.4 } },
+          { "type": "Heading", "text": "PLMS Security", "style": "h1" },
+          { "type": "Input", "placeholder": "College Email", "testID": "login-email-input" },
+          { "type": "Button", "label": "Send OTP", "testID": "login-send-otp-btn" },
+          { "type": "Divider", "text": "OR" },
+          { "type": "Button", "label": "Continue with Google", "icon": "logo-google", "variant": "secondary" }
+        ]
+      },
+      "OTPVerificationScreen": {
+        "layout": "Clean, focused entry.",
+        "elements": [
+          { "type": "Heading", "text": "Enter OTP", "style": "h2" },
+          { "type": "Text", "text": "Sent to your email", "style": "body" },
+          { "type": "OTPGrid", "description": "4-6 box grid for code entry" },
+          { "type": "Button", "label": "Verify & Login", "testID": "login-verify-btn" }
+        ]
+      }
+    },
+    "OverviewTab": {
+      "OverviewScreen": {
+        "layout": "Vertical scroll layout, highly dense information architecture.",
+        "elements": [
+          { "type": "Header", "title": "Dashboard", "rightAction": { "icon": "add-circle", "route": "AddVehicleScreen" } },
+          { "type": "StatsGrid", "description": "2x2 grid. Cards for: Total Spots, Inside, Available, Speed Warnings.", "testID": "dashboard-stats-grid" },
+          { "type": "Card", "title": "Zones Occupancy", "content": "List of zones (A,B,C,D) with inline ProgressBars mapped to zone colors." },
+          { "type": "Card", "title": "Recent Entries", "content": "List. Item: License Plate (Bold), Time (Muted), Status Badge.", "testID": "dashboard-recent-entries" }
+        ]
+      }
+    },
+    "EventsTab": {
+      "EventsListScreen": {
+        "layout": "List with sticky top filter bar.",
+        "elements": [
+          { "type": "FilterTabs", "options": ["All", "Pending", "Approved", "Ongoing"] },
+          { "type": "EventCard", "fields": ["Visitor Name (H3)", "Date/Time (Body)", "Department (Label)", "Status Badge"] },
+          { "type": "FAB", "icon": "add", "action": "Navigate to AddEventScreen", "testID": "events-add-btn" }
+        ]
+      },
+      "AddEventScreen": {
+        "layout": "Form inside a ScrollView.",
+        "elements": [
+          { "type": "Input", "label": "Visitor Name" },
+          { "type": "Select", "label": "Visitor Type", "options": ["VIP", "Examiner", "Guest"] },
+          { "type": "DatePicker", "label": "Expected Arrival" },
+          { "type": "Button", "label": "Schedule Event", "testID": "event-submit-btn" }
+        ]
+      }
+    },
+    "ScheduleTab": {
+      "ScheduleScreen": {
+        "layout": "Top weekly calendar strip, bottom shift timeline.",
+        "elements": [
+          { "type": "WeeklyStrip", "description": "Horizontal scroll of days. Active day uses primary color background." },
+          { "type": "ShiftCard", "title": "Morning Shift (06:00 - 14:00)", "content": "List of avatars + names assigned." },
+          { "type": "ShiftCard", "title": "Evening Shift (14:00 - 22:00)", "content": "List of avatars + names assigned." }
+        ]
+      }
+    },
+    "TeamTab": {
+      "TeamDirectoryScreen": {
+        "layout": "Search bar top, list of team members.",
+        "elements": [
+          { "type": "Input", "icon": "search", "placeholder": "Search staff..." },
+          { "type": "TeamCard", "layout": "Row: Avatar (left), Name+Role (center flex), Action Buttons (right). Action Buttons use secondary variant, circular shape with 'call' and 'mail' icons.", "testID": "team-member-card" },
+          { "type": "FAB", "icon": "person-add", "testID": "team-add-btn" }
+        ]
+      }
+    },
+    "MoreTab": {
+      "MenuScreen": {
+        "layout": "List of navigation options.",
+        "elements": [
+          { "type": "MenuItem", "icon": "bar-chart-outline", "label": "Analytics & Reports", "route": "ReportsScreen" },
+          { "type": "MenuItem", "icon": "settings-outline", "label": "App Settings", "route": "SettingsScreen" },
+          { "type": "MenuItem", "icon": "log-out-outline", "label": "Logout", "color": "#EF4444", "testID": "logout-btn" }
+        ]
+      },
+      "ReportsScreen": {
+        "layout": "Vertical scroll.",
+        "elements": [
+          { "type": "Card", "title": "Department Usage", "content": "List of departments with usage percentages." },
+          { "type": "Card", "title": "Daily Flow", "content": "Vehicles entered vs exited counts." }
+        ]
+      }
+    },
+    "Modals_Stacks": {
+      "AddVehicleScreen": {
+        "layout": "Form for manual entry.",
+        "elements": [
+          { "type": "Input", "label": "License Plate", "placeholder": "ABC-1234", "testID": "add-vehicle-plate-input" },
+          { "type": "Select", "label": "User Type", "options": ["Student", "Faculty", "Visitor"] },
+          { "type": "Select", "label": "Assign Zone", "options": ["Zone A", "Zone B", "Zone C", "Zone D"] },
+          { "type": "Button", "label": "Register Entry", "testID": "add-vehicle-submit-btn" }
+        ]
+      }
+    }
+  },
+  "media": {
+    "images": {
+      "login_bg": "https://images.unsplash.com/photo-1762506168883-0f829364d598?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzN8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBkYXJrJTIwYnVpbGRpbmclMjBuaWdodCUyMHNlY3VyaXR5fGVufDB8fHx8MTc3NzY5NjM3M3ww&ixlib=rb-4.1.0&q=85",
+      "empty_state_night": "https://images.unsplash.com/photo-1640840109153-ff640b8ed955?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwxfHxlbXB0eSUyMHBhcmtpbmclMjBsb3QlMjBuaWdodHxlbnwwfHx8fDE3Nzc2OTYzNzN8MA&ixlib=rb-4.1.0&q=85",
+      "team_avatar_1": "https://images.pexels.com/photos/35557506/pexels-photo-35557506.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "team_avatar_2": "https://images.pexels.com/photos/31282368/pexels-photo-31282368.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "team_avatar_3": "https://images.unsplash.com/photo-1721972248711-c36ebcc6337c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njl8MHwxfHNlYXJjaHwzfHxwcm9mZXNzaW9uYWwlMjBzZWN1cml0eSUyMGd1YXJkJTIwcG9ydHJhaXR8ZW58MHx8fHwxNzc3Njk2MzczfDA&ixlib=rb-4.1.0&q=85"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Create a purely React Native (Expo) app avoiding any HTML/CSS dependencies. Map the JSON color hexes and typography settings directly into React Native StyleSheet objects or a centralized Theme provider.",
+    "Do NOT use HTML elements like <div>, <button>, or tailwind utility strings unless using a library like NativeWind. Provide standard StyleSheet.create({}) mappings.",
+    "Use @expo/vector-icons/Ionicons for ALL icons.",
+    "Ensure all buttons and touchable areas use minHeight: 48 and minWidth: 48 for mobile accessibility.",
+    "Ensure Text components specify the exact color from the theme to prevent default OS-level text styling (which might be black and invisible on our dark background).",
+    "In the Overview screen, build a custom ProgressBar component using an outer View (bg: border) and inner View (bg: zone_color) powered by the percentage value.",
+    "Do not use generic placeholder text or empty avatar images. Use the provided media URLs for default states.",
+    "Test IDs must be assigned exactly as specified using the testID prop."
+  ]
+}
