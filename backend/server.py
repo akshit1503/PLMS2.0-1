@@ -257,7 +257,7 @@ async def create_vehicle_entry(vehicle: VehicleCreate):
 async def get_vehicles(status: Optional[str] = None):
     """Get all vehicles or filter by status"""
     query = {} if not status else {"status": status}
-    vehicles = await db.vehicles.find(query, {"_id": 0}).to_list(1000)
+    vehicles = await db.vehicles.find(query, {"_id": 0}).limit(200).to_list(200)
     
     for vehicle in vehicles:
         if isinstance(vehicle.get('entry_time'), str):
@@ -332,7 +332,7 @@ async def get_parking_spots(department: Optional[str] = None, status: Optional[s
     if status:
         query["status"] = status
     
-    spots = await db.parking_spots.find(query, {"_id": 0}).to_list(1000)
+    spots = await db.parking_spots.find(query, {"_id": 0}).limit(500).to_list(500)
     return spots
 
 @api_router.get("/parking-spots/stats")
@@ -367,7 +367,7 @@ async def create_event(event: EventCreate):
 async def get_events(status: Optional[str] = None):
     """Get all events or filter by status"""
     query = {} if not status else {"status": status}
-    events = await db.events.find(query, {"_id": 0}).to_list(1000)
+    events = await db.events.find(query, {"_id": 0}).limit(100).to_list(100)
     
     for event in events:
         if isinstance(event.get('created_at'), str):
@@ -412,7 +412,7 @@ async def create_security_staff(staff: SecurityStaffCreate):
 async def get_security_staff(status: Optional[str] = None):
     """Get all security staff"""
     query = {} if not status else {"status": status}
-    staff = await db.security_staff.find(query, {"_id": 0}).to_list(1000)
+    staff = await db.security_staff.find(query, {"_id": 0}).limit(100).to_list(100)
     return staff
 
 @api_router.put("/security-staff/{staff_id}")
@@ -442,7 +442,7 @@ async def create_duty_schedule(schedule: DutyScheduleCreate):
 async def get_duty_schedules(date: Optional[str] = None):
     """Get duty schedules"""
     query = {} if not date else {"date": date}
-    schedules = await db.duty_schedules.find(query, {"_id": 0}).to_list(1000)
+    schedules = await db.duty_schedules.find(query, {"_id": 0}).limit(200).to_list(200)
     return schedules
 
 # ==================== REPORTS ROUTES ====================
